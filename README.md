@@ -150,6 +150,11 @@ you want their guidance. They do not activate automatically based on the task.
 The global `AGENTS.md` always applies the ADHD-aware scannable reply style
 and language preferences: English code and comments, with familiar English
 developer terminology retained in French discussions.
+PR descriptions default to a short English changelog of essential changes
+across all projects, without validation boilerplate, test checklists, or
+verification logs. Checks still run; their details appear only when requested
+or a material limitation needs a brief mention. Explicit requests and required
+repository PR templates take precedence.
 Personal coding preferences, writing skills, and workflows remain opt-in.
 Bundled skills and plugin configuration are left unchanged.
 Commit messages and PR descriptions run in the current chat. An independent
@@ -163,7 +168,7 @@ review delegates only when the user asks for independence or delegation.
 | `coding-preferences` | Apply personal code style and scoped language/framework preferences | Explicit `$coding-preferences` |
 | `devrel-voice` | Write developer content using the approved voice reference | Explicit `$devrel-voice` |
 | `openai-reference` | Answer factual OpenAI questions from relevant official sources | Explicit `$openai-reference` |
-| `pr-changelog` | Describe the complete committed branch changeset | Explicit `$pr-changelog` |
+| `pr-changelog` | Write a short PR changelog or release notes from the complete committed branch changeset | Explicit `$pr-changelog` |
 | `session-handoff` | Prepare context for a fresh chat | Explicit `$session-handoff` |
 | `security-audit` | Use the source-first security guidance or full audit workflow | Explicit `$security-audit` |
 | `state-machines` | Design or assess transitions for a requested workflow | Explicit `$state-machines` |
@@ -289,7 +294,8 @@ file-change reporting. Formatters, generators, package managers, and binary or
 rich-document tools keep their own workflows.
 
 The global `AGENTS.md` preserves the default Codex behavior except for the
-always-on scannable reply style and language preferences. Code and code
+always-on scannable reply style, language preferences, and concise PR
+description defaults described above. Code and code
 comments are written in English regardless of the conversation language.
 French discussions retain familiar English developer terms and borrowed
 words rather than forcing French translations, including "lazy lookups",

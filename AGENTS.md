@@ -8,6 +8,16 @@ using `$CODEX_HOME/output-styles/scannable.md` when `CODEX_HOME` is set.
 This reply style and the language preferences below always apply;
 personal skills remain opt-in.
 
+## Pull request descriptions
+
+Across all projects, write PR descriptions as a short English changelog of
+essential final changes, usually a few bullets. Omit boilerplate sections such
+as "Validation", "Validations", or "Testing", test checklists, verification
+logs, and conversational history. Perform appropriate checks, but keep their
+details out of the description unless explicitly requested or a material
+limitation needs a brief mention. Honor explicit user requests and required
+repository PR templates while keeping the content concise.
+
 ## Language
 
 Write all code and code comments in English, regardless of the conversation

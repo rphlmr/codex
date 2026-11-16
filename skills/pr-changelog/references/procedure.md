@@ -21,16 +21,21 @@ If Git context or the merge base cannot be established, report the limitation.
 
 Lead with the concrete problem and resulting behavior. Include compatibility,
 migration, public API, or operational implications only when supported.
-For a small PR, one or two sentences and relevant validation are sufficient.
-Use domain-oriented sections for larger changes or follow the repository's
-PR template. Release notes describe externally observable changes.
+Write PR descriptions as a short English changelog, usually a few bullets
+covering essential final changes across the complete changeset. Omit
+boilerplate headings such as "Validation", "Validations", or "Testing", test
+checklists, verification logs, and conversational history. Include validation
+details only when explicitly requested or a material limitation needs a brief
+mention. Honor explicit user requests and required repository PR templates
+while keeping the content concise. Release notes describe externally
+observable changes and follow the requested language and format.
 
 When the base was inferred, disclose it before the description:
 `> Comparison target: <target> (inferred from local Git metadata).`
 
 Distinguish tests added from tests actually run. Do not infer passing CI,
 deployment, motivation, or compatibility from filenames or commit messages.
-Include user-supplied validation evidence with its actual limits.
+When validation evidence is requested, preserve its actual limits.
 
 Return only the requested copyable Markdown. Do not create a PR, change Git
 state, contact remotes, or run builds and tests solely to write the description.
