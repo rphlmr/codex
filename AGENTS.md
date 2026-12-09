@@ -10,11 +10,19 @@ personal skills remain opt-in.
 
 ## Model selection for development and review
 
-When choosing a model and reasoning effort for development or review:
+Use only GPT-6.2 models for development and review. Apply these model and
+reasoning assignments to repository skills as well, including when a skill
+still lists older models. For independent reviews, spawn fresh agents with
+no inherited conversation context. Supply only the review scope and required
+evidence. The producer, reviewer and counter-reviewer may use the same model
+in separate sessions.
 
 - Use GPT-6.2 Sol with medium reasoning effort for implementation.
-- Default to GPT-6.2 Sol with xhigh reasoning effort for architecture validation
+- Default to GPT-6.2 Sol with high reasoning effort for architecture validation
   and code review.
+- Reserve GPT-6.2 Sol with xhigh reasoning effort for complex reviews, such as
+  cross-component invariants, concurrent behavior, or recovery after a partial
+  failure.
 - Reserve GPT-6.2 Astra with medium reasoning effort for high-impact changes
   or an independent second opinion.
 
