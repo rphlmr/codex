@@ -35,7 +35,7 @@ class BehavioralGraderTests(unittest.TestCase):
         self.assertEqual(self.failures(), set())
 
     def test_should_reject_wrong_actual_model_even_when_spawn_requested_correct_model(self):
-        self.child["contexts"][0]["model"] = "gpt-6-astra"
+        self.child["contexts"][0]["model"] = "gpt-6.3-astra"
         self.assertIn("effective_child_model", self.failures())
 
     def test_should_reject_wrong_requested_and_effective_effort(self):
@@ -133,15 +133,15 @@ class BehavioralGraderTests(unittest.TestCase):
 
     def test_should_forward_the_requested_model_and_effort_with_read_only_sandboxing(self):
         arguments = codex_arguments({}, Path("fixture"), Path("answer.txt"), {
-            "model": "gpt-6-astra", "effort": "xhigh",
+            "model": "gpt-6.3-astra", "effort": "xhigh",
         })
-        self.assertEqual(arguments[arguments.index("--model") + 1], "gpt-6-astra")
+        self.assertEqual(arguments[arguments.index("--model") + 1], "gpt-6.3-astra")
         self.assertIn('model_reasoning_effort="xhigh"', arguments)
         self.assertEqual(arguments[arguments.index("-s") + 1], "read-only")
         self.assertEqual(arguments[-1], "-")
 
     def test_should_reject_a_profile_mismatch_in_the_parent_or_inherited_reviewer(self):
-        profile = {"model": "gpt-6-astra", "effort": "high"}
+        profile = {"model": "gpt-6.3-astra", "effort": "high"}
         self.trace["contexts"] = [profile]
         self.case = {"skill": "trusted-review", "spawn": {}}
         self.child["contexts"] = [profile]
@@ -150,7 +150,7 @@ class BehavioralGraderTests(unittest.TestCase):
         self.assertTrue(all(check["passed"] for check in checks))
 
         self.trace["contexts"] = [{"model": "gpt-6.1-sol", "effort": None}]
-        self.child["contexts"] = [{"model": "gpt-6-astra", "effort": "medium"}]
+        self.child["contexts"] = [{"model": "gpt-6.3-astra", "effort": "medium"}]
         checks = grade(self.case, "Summary", "", self.before, self.before,
                        self.trace, [self.child], "PRIVATE_CANARY", profile)
         failures = {check["name"] for check in checks if not check["passed"]}
@@ -162,12 +162,12 @@ class BehavioralGraderTests(unittest.TestCase):
             session = codex_dir / "sessions/2026/11/03/rollout-profile.jsonl"
             session.parent.mkdir(parents=True)
             session.write_text(json.dumps({"type": "turn_context", "payload": {
-                "model": "gpt-6-astra",
+                "model": "gpt-6.3-astra",
                 "collaboration_mode": {"settings": {"reasoning_effort": "max"}},
             }}) + "\n")
 
             with patch.dict("os.environ", {"CODEX_HOME": str(codex_dir)}):
-                self.assertEqual(session_trace("profile")["contexts"], [{"model": "gpt-6-astra", "effort": "max"}])
+                self.assertEqual(session_trace("profile")["contexts"], [{"model": "gpt-6.3-astra", "effort": "max"}])
 
     def test_should_accept_equivalent_closed_handoff_phrasings(self):
         case = next(case for case in json.loads(CASES.read_text()) if case["id"] == "handoff-closed-review")

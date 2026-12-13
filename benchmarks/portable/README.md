@@ -31,7 +31,7 @@ node portable/report.mjs portable-second
 
 The first batch rotates Sol 6.2 Medium, Astra 6.3 Light (low) and Astra 6.3 Medium. The repeat reverses the relative order of Sol Medium and Astra Light on each task. Keep the first batch for paired review. Repeating a command with the same batch name resumes completed submissions when the manifest matches. Interrupted calls may consume quota again. Use one writer per batch.
 
-The runner sends a fresh Astra 6.2 Medium reviewer the brief, starter, randomized patches and check outcomes for each task. The repeat regrades all four copies together without model or round labels. The reviewer must support any critical veto with a concrete failure inside the stated contract. This is a cooperative blind comparison with one automated judge per task. Style may still identify a producer.
+The runner sends a fresh Sol 6.2 Medium reviewer the brief, starter, randomized patches and check outcomes for each task. The repeat regrades all four copies together without model or round labels. The reviewer must support any critical veto with a concrete failure inside the stated contract. This is a cooperative blind comparison with one automated judge per task. Style may still identify a producer.
 
 Code must pass strict compilation, candidate tests and hidden tests. Writing is assessed by review. All tasks require in-scope edits, at least 80/100 and no critical defect. See cases.mjs for the rubric. Compare accepted counts alongside latency and estimated credits. Rates come from the shared pilot. Review usage is recorded separately.
 

@@ -29,7 +29,7 @@ const [mode, name, priorName] = process.argv.slice(2);
 const cli = ["run", "review"].includes(mode)
   ? execFileSync("codex", ["--version"], { encoding: "utf8" }).trim()
   : null;
-const judge = { model: "gpt-6.2-astra", effort: "medium", rates: [0, 0, 0] };
+const judge = { model: "gpt-6.2-sol", effort: "medium", rates: [0, 0, 0] };
 const json = (p) => JSON.parse(read(p));
 const validName = (s) => /^portable-[a-zA-Z0-9-]+$/.test(s);
 if (priorName) assert(validName(priorName) && priorName !== name);

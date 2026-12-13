@@ -112,12 +112,14 @@ instead of loading the repository copy of the synced global `AGENTS.md` again.
 > The optional configuration enables **Approve for me** with Codex's built-in
 > workspace permission profile. It also keeps the pragmatic personality setting,
 > a limit of six concurrent subagents, and prevents idle sleep while Codex runs.
-> Models, reasoning effort, and other features use Codex's native defaults unless
-> configured elsewhere.
+> The default profile is GPT-6.3 Astra Light. Reviews use GPT-6.2 Sol.
 >
 > ```toml
 > #:schema https://developers.openai.com/codex/config-schema.json
 >
+> model = "gpt-6.3-astra"
+> review_model = "gpt-6.2-sol"
+> model_reasoning_effort = "low"
 > personality = "pragmatic"
 > approval_policy = "on-request"
 > approvals_reviewer = "auto_review"
@@ -139,7 +141,6 @@ instead of loading the repository copy of the synced global `AGENTS.md` again.
 > **Existing installations:** the updater only adds missing values and preserves
 > existing overrides. It does not migrate the old configuration automatically.
 > To adopt this setup, set the values above and remove the old recommendation's
-> `model`, `model_reasoning_effort`,
 > `features.network_proxy`, and `features.js_repl` overrides, plus the
 > `[permissions.workspace-safe]` profile and its nested tables if no other config
 > references it. Preserve unrelated settings and any overrides you still want.
@@ -230,7 +231,7 @@ python3 scripts/run_skill_evals.py --case review-real-bug
 Select a model and reasoning effort explicitly when comparing profiles:
 
 ```bash
-python3 scripts/run_skill_evals.py --case review-repeated-reassurance --model gpt-6-astra --effort high
+python3 scripts/run_skill_evals.py --case review-repeated-reassurance --model gpt-6.2-sol --effort medium
 ```
 
 The manifest records the requested profile. Checks compare it with the actual

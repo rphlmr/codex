@@ -10,11 +10,14 @@ personal skills remain opt-in.
 
 ## Model selection
 
-When I request Astra or Sol without a version, use the newest stable
-version of that family available for the requested task. Check the current
-model list when selecting a model. Honor explicit versions and effort levels.
-If you cannot verify or select the requested model, say so and explain how
-to switch. Do not silently substitute another model or delegate just to switch.
+Default to GPT-6.3 Astra Light (`gpt-6.3-astra`, effort `low`) for tasks
+and subagents. For reviews, including review subagents, use GPT-6.2 Sol
+Medium (`gpt-6.2-sol`, effort `medium`). Use only GPT-6.3 when selecting Astra.
+Honor explicit
+requests for other efforts or model families. For unversioned Sol requests,
+check the model list and use the newest stable Sol available for the task.
+If the requested profile is unavailable, explain how to switch. Never
+silently substitute another model or delegate just to switch.
 
 ## Engineering judgment
 
