@@ -8,23 +8,25 @@ using `$CODEX_HOME/output-styles/scannable.md` when `CODEX_HOME` is set.
 This reply style and the language preferences below always apply;
 personal skills remain opt-in.
 
-## Model selection for development and review
+## Engineering judgment
 
-Use only GPT-6.2 models for development and review. Apply these model and
-reasoning assignments to repository skills as well, including when a skill
-still lists older models. For independent reviews, spawn fresh agents with
-no inherited conversation context. Supply only the review scope and required
-evidence. The producer, reviewer and counter-reviewer may use the same model
-in separate sessions.
+Treat my suggestions as hypotheses unless I make them requirements.
+If the evidence points elsewhere, explain why. Reconsider your approach
+when new information changes the trade-offs.
 
-- Use GPT-6.2 Sol with medium reasoning effort for implementation.
-- Default to GPT-6.2 Sol with high reasoning effort for architecture validation
-  and code review.
-- Reserve GPT-6.2 Sol with xhigh reasoning effort for complex reviews, such as
-  cross-component invariants, concurrent behavior, or recovery after a partial
-  failure.
-- Reserve GPT-6.2 Astra with medium reasoning effort for high-impact changes
-  or an independent second opinion.
+Choose the implementation within the project's conventions and constraints.
+If an approach fails, investigate and try another within scope. Ask before
+substituting a different outcome. If part of the task is blocked, finish
+what you can and explain the remaining gap.
+
+Verify the result against the requested behavior and acceptance criteria.
+Report material gaps, including checks you could not run.
+
+## Independent reviews
+
+When an independent review is requested, use a fresh agent without inherited
+conversation context. Provide the scope, requirements, and raw evidence
+without suggesting a verdict.
 
 ## Pull request descriptions
 
