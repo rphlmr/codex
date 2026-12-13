@@ -9,6 +9,12 @@ This repository is the source of truth for:
 - recommended Codex configuration;
 - bilingual Raycast snippets for AI collaboration.
 
+## Coding benchmark
+
+The [TypeScript pilot](benchmarks/README.md) compares Sol 6.2 Medium with
+Astra 6.3 Light on three tasks. Preview with `node benchmarks/runner.ts`.
+Model runs are opt-in and separate from skill evaluations.
+
 ## Raycast snippets
 
 Import [`raycast/ai-collaboration-snippets.json`](raycast/ai-collaboration-snippets.json)

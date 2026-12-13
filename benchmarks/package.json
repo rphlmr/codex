@@ -1,0 +1,14 @@
+{
+  "name": "codex-pilot",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "pilot": "node runner.ts --run",
+    "test": "node --test runner.test.ts",
+    "check": "tsc --noEmit --target es2024 --module nodenext --strict --allowImportingTsExtensions *.ts"
+  },
+  "devDependencies": {
+    "typescript": "5.9.3",
+    "@types/node": "24.10.1"
+  }
+}
