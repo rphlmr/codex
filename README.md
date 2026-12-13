@@ -293,10 +293,10 @@ Manual text-file edits use the dedicated `apply_patch` tool for native
 file-change reporting. Formatters, generators, package managers, and binary or
 rich-document tools keep their own workflows.
 
-The global `AGENTS.md` preserves the default Codex behavior except for the
-always-on scannable reply style, language preferences, and concise PR
-description defaults described above. Code and code
-comments are written in English regardless of the conversation language.
+The global `AGENTS.md` leaves model and reasoning effort selection to Codex
+and your settings. It covers engineering judgment, verification, independent
+reviews, scannable replies, language preferences, and concise PR descriptions.
+Code and code comments are written in English regardless of the conversation language.
 French discussions retain familiar English developer terms and borrowed
 words rather than forcing French translations, including "lazy lookups",
 "tests red", "buzz", and "spoiler". Familiar English technical expressions
