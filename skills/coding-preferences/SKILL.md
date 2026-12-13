@@ -10,6 +10,12 @@ existing project, respect its explicit requirements, formatter, and lint rules.
 For a new project, use these preferences as the defaults for the requested stack.
 Do not reformat unrelated code or turn a style review into an architecture rewrite.
 
+When replacing an implementation, remove obsolete paths within scope.
+Keep compatibility code only for a concrete contract, such as a public API,
+a supported upgrade path, or persisted data. If compatibility is unclear,
+check callers, documentation, and tests before removing behavior. Avoid
+speculative aliases, fallbacks, and abstractions.
+
 Read only the references relevant to the work before inspecting or editing
 matching code. Each reference retains its original `paths` scope.
 
