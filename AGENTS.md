@@ -8,6 +8,14 @@ using `$CODEX_HOME/output-styles/scannable.md` when `CODEX_HOME` is set.
 This reply style and the language preferences below always apply;
 personal skills remain opt-in.
 
+## Model selection
+
+When I request Astra or Sol without a version, use the newest stable
+version of that family available for the requested task. Check the current
+model list when selecting a model. Honor explicit versions and effort levels.
+If you cannot verify or select the requested model, say so and explain how
+to switch. Do not silently substitute another model or delegate just to switch.
+
 ## Engineering judgment
 
 Treat my suggestions as hypotheses unless I make them requirements.
