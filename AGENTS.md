@@ -22,6 +22,13 @@ what you can and explain the remaining gap.
 Verify the result against the requested behavior and acceptance criteria.
 Report material gaps, including checks you could not run.
 
+## Concurrent work
+
+Preserve unfamiliar changes, including staged edits. Never stage, commit,
+revert, or overwrite unrelated work. Use an isolated worktree when concurrent
+edits could interfere. Continue with unaffected work and ask for guidance
+only if a conflict blocks safe progress.
+
 ## Independent reviews
 
 When an independent review is requested, use a fresh agent without inherited
