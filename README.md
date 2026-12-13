@@ -11,6 +11,11 @@ This repository is the source of truth for:
 
 ## Coding benchmark
 
+The [Drizzle Run benchmark](benchmarks/drizzle/README.md) replays three
+historical changes with Sol Medium, Astra Light and Astra Medium. It exports
+a PNG, JSON, CSV and Markdown. From `benchmarks/`, use `npm ci` and
+`npm run drizzle:preview` for a no-spend preview.
+
 The [TypeScript pilot](benchmarks/README.md) compares Sol 6.2 Medium with
 Astra 6.3 Light on three tasks. Preview with `node benchmarks/runner.ts`.
 Model runs are opt-in and separate from skill evaluations.

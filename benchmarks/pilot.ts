@@ -62,56 +62,7 @@ export function execute(run: Run, dir: string) {
       "fixture",
     );
     const base = git("rev-parse", "HEAD").trim();
-    const args = [
-      "--no-daemon",
-      "-a",
-      "never",
-      "exec",
-      "--ignore-user-config",
-      "--json",
-      "-s",
-      "workspace-write",
-      "-m",
-      run.model,
-      "-c",
-      'model_reasoning_effort="' + run.effort + '"',
-      ...[
-        "multi_agent",
-        "multi_agent_v2",
-        "apps",
-        "remote_plugin",
-        "fast_mode",
-        "ultrafast_mode",
-      ].flatMap((f) => ["-c", "features." + f + "=false"]),
-      "-",
-    ];
-    const start = performance.now();
-    const out = spawnSync("codex", args, {
-      cwd: work,
-      input: prompt(run.task),
-      encoding: "utf8",
-      timeout: 600000,
-      maxBuffer: 32 * 1024 * 1024,
-    });
-    const seconds = (performance.now() - start) / 1000;
-    writeFileSync(join(dir, "events.jsonl"), out.stdout ?? "");
-    writeFileSync(join(dir, "stderr.log"), out.stderr ?? "");
-    writeFileSync(
-      join(dir, "run.json"),
-      JSON.stringify(
-        {
-          run,
-          seconds,
-          status: out.status,
-          error: out.error?.message,
-          args,
-          prompt: prompt(run.task),
-        },
-        null,
-        2,
-      ),
-    );
-    if (out.status !== 0) throw Error("Codex failed. Inspect " + dir);
+    invoke(run, dir, work, prompt(run.task));
     for (const name of ["index.ts", "index.test.mjs"]) {
       if (existsSync(join(work, name)) && lstatSync(join(work, name)).isFile())
         copyFileSync(join(work, name), join(dir, name));
@@ -125,4 +76,57 @@ export function execute(run: Run, dir: string) {
   } finally {
     rmSync(work, { recursive: true, force: true });
   }
+}
+
+export function invoke(run: Run, dir: string, work: string, request: string) {
+  const args = [
+    "--no-daemon",
+    "-a",
+    "never",
+    "exec",
+    "--ignore-user-config",
+    "--json",
+    "-s",
+    "workspace-write",
+    "-m",
+    run.model,
+    "-c",
+    'model_reasoning_effort="' + run.effort + '"',
+    ...[
+      "multi_agent",
+      "multi_agent_v2",
+      "apps",
+      "remote_plugin",
+      "fast_mode",
+      "ultrafast_mode",
+    ].flatMap((f) => ["-c", "features." + f + "=false"]),
+    "-",
+  ];
+  const start = performance.now();
+  const out = spawnSync("codex", args, {
+    cwd: work,
+    input: request,
+    encoding: "utf8",
+    timeout: 600000,
+    maxBuffer: 32 * 1024 * 1024,
+  });
+  const seconds = (performance.now() - start) / 1000;
+  writeFileSync(join(dir, "events.jsonl"), out.stdout ?? "");
+  writeFileSync(join(dir, "stderr.log"), out.stderr ?? "");
+  writeFileSync(
+    join(dir, "run.json"),
+    JSON.stringify(
+      {
+        run,
+        seconds,
+        status: out.status,
+        error: out.error?.message,
+        args,
+        prompt: request,
+      },
+      null,
+      2,
+    ),
+  );
+  if (out.status !== 0) throw Error("Codex failed. Inspect " + dir);
 }

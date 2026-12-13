@@ -4,11 +4,20 @@
   "type": "module",
   "scripts": {
     "pilot": "node runner.ts --run",
-    "test": "node --test runner.test.ts",
-    "check": "tsc --noEmit --target es2024 --module nodenext --strict --allowImportingTsExtensions *.ts"
+    "test": "node --test runner.test.ts drizzle/bench.test.ts",
+    "check": "tsc --noEmit --target es2024 --module nodenext --strict --allowImportingTsExtensions *.ts drizzle/*.ts",
+    "drizzle": "node drizzle/run.ts --run",
+    "drizzle:preview": "node drizzle/run.ts --preview",
+    "drizzle:check": "node drizzle/run.ts --check",
+    "drizzle:resume": "node drizzle/run.ts --resume"
   },
   "devDependencies": {
+    "@resvg/resvg-js": "2.6.2",
+    "@types/node": "24.10.1",
+    "es-toolkit": "1.52.0",
     "typescript": "5.9.3",
-    "@types/node": "24.10.1"
+    "vitest": "4.1.0",
+    "xstate": "5.28.0",
+    "zod": "4.6.7"
   }
 }
