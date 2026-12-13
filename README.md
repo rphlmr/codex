@@ -11,6 +11,10 @@ This repository is the source of truth for:
 
 ## Coding benchmark
 
+The [portable benchmark](benchmarks/portable/README.md) runs 12 synthetic
+coding, review and writing tasks with blind grading and an optional paired
+repeat. Preview with `node benchmarks/portable/run.mjs preview`.
+
 The [Drizzle Run benchmark](benchmarks/drizzle/README.md) replays three
 historical changes with Sol Medium, Astra Light and Astra Medium. It exports
 a PNG, JSON, CSV and Markdown. From `benchmarks/`, use `npm ci` and
