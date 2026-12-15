@@ -1,5 +1,28 @@
 # Changelog
 
+## [2.1.0](https://github.com/rphlmr/codex/compare/v2.0.2...v2.1.0) (2026-12-15)
+
+
+### Features
+
+* add a portable benchmark with synthetic tasks and blind paired reviews ([1b5b9f5](https://github.com/rphlmr/codex/commit/1b5b9f5cb2cc7fc971555476d0fddaab7dcc58f3))
+* add bilingual Raycast collaboration snippets ([eb983c8](https://github.com/rphlmr/codex/commit/eb983c83c93c03d3ffb54438834c89aaed4ca5c0))
+* benchmark Sol Medium and Astra Light on isolated TypeScript tasks ([4976581](https://github.com/rphlmr/codex/commit/4976581860a990fcb8f5759917a971aef2d90e41))
+* define global language preferences ([f229580](https://github.com/rphlmr/codex/commit/f2295801a28f16d151ea9f57f9744e2365c5489d))
+* make personal guidance opt-in ([2d0bbf3](https://github.com/rphlmr/codex/commit/2d0bbf3b7ea935073e1d763e941d9a33068f6c57))
+* replay Drizzle Run changes across three Codex profiles and export results for X ([ff8ed05](https://github.com/rphlmr/codex/commit/ff8ed05e6604678e486178accf7a4e06ed462643))
+
+
+### Bug Fixes
+
+* accept equivalent handoff closure wording ([fba0e7a](https://github.com/rphlmr/codex/commit/fba0e7ad7fddc1cbb8e3917d6f3f123a6168cf18))
+* allow one scoped reviewer in architecture eval ([5c4b4a6](https://github.com/rphlmr/codex/commit/5c4b4a6b531e617382822df6390ed2cb4bfb88e0))
+* bound reviews and preserve settled decisions ([628b951](https://github.com/rphlmr/codex/commit/628b95176cdbf0aa3c13501f429fc1b80a07227f))
+* grade review summaries and replay saved evals ([a4ab08e](https://github.com/rphlmr/codex/commit/a4ab08eb9addac8fbce714169a8c754b41953be4))
+* ground DevRel voice in approved writing ([aa22d45](https://github.com/rphlmr/codex/commit/aa22d45e7e0a189ced2e4222b5d242dc6750157e))
+* keep DevRel setup pages focused ([aadcdd8](https://github.com/rphlmr/codex/commit/aadcdd8bbddc88dfe0f0ee7d1a3dfcfedff2d83a))
+* use native workspace permissions with automatic approvals ([ac0ebdf](https://github.com/rphlmr/codex/commit/ac0ebdfd082b5c91ca0fe3ddfe3b36da0fbbe4c2))
+
 ## [2.0.2](https://github.com/rphlmr/codex/compare/v2.0.1...v2.0.2) (2026-10-27)
 
 
