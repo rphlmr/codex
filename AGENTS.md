@@ -10,14 +10,30 @@ personal skills remain opt-in.
 
 ## Model selection
 
-Default to GPT-6.3 Astra Light (`gpt-6.3-astra`, effort `low`) for tasks
-and subagents. For reviews, including review subagents, use GPT-6.2 Sol
-Medium (`gpt-6.2-sol`, effort `medium`). Use only GPT-6.3 when selecting Astra.
-Honor explicit
-requests for other efforts or model families. For unversioned Sol requests,
-check the model list and use the newest stable Sol available for the task.
-If the requested profile is unavailable, explain how to switch. Never
-silently substitute another model or delegate just to switch.
+Follow explicit user requests and the project's model policy. Use these
+global defaults for work the project does not cover. Choose a profile for
+the work already needed. A table row does not require a separate call.
+
+| Work | Model | Effort |
+| --- | --- | --- |
+| Routine analysis, implementation, and fixes | GPT-6.2 Sol (`gpt-6.2-sol`) | `medium` |
+| Pure UI implementation and fixes, including mockups | Claude Opus 5.5 | `medium` |
+| Complex cross-service investigation or technical planning | GPT-6.3 Astra (`gpt-6.3-astra`) | `medium` |
+| Major architecture decisions | GPT-6.3 Astra | `high`, `xhigh` only on explicit request |
+| Lightweight review and routine full-review groups | GPT-6.2 Sol | `medium` |
+| Review of complex behavior, authorization, or recovery | GPT-6.2 Sol | `high`, `xhigh` only when a specific interaction requires deeper investigation |
+| Counter-review | GPT-6.2 Sol | `high` |
+
+For mixed tasks, use Opus for UI components, layout, styling, and visual
+states. Use Sol for state machines, data access, contracts, and business
+rules. Use Astra Medium for a review group that needs to reconcile evidence
+across services. Choose that profile before dispatching the group.
+
+Use only GPT-6.3 when selecting Astra. For an explicit Sol request without
+a version, check the available models and use the newest stable Sol for the
+task. If the required profile is unavailable in the active harness, explain
+how to switch. Never silently substitute a model or delegate solely to switch
+profiles.
 
 ## Engineering judgment
 

@@ -112,14 +112,15 @@ instead of loading the repository copy of the synced global `AGENTS.md` again.
 > The optional configuration enables **Approve for me** with Codex's built-in
 > workspace permission profile. It also keeps the pragmatic personality setting,
 > a limit of six concurrent subagents, and prevents idle sleep while Codex runs.
-> The default profile is GPT-6.3 Astra Light. Reviews use GPT-6.2 Sol.
+> The default profile is GPT-6.2 Sol Medium. The global instructions define
+> model profiles for specialized work and reviews.
 >
 > ```toml
 > #:schema https://developers.openai.com/codex/config-schema.json
 >
-> model = "gpt-6.3-astra"
+> model = "gpt-6.2-sol"
 > review_model = "gpt-6.2-sol"
-> model_reasoning_effort = "low"
+> model_reasoning_effort = "medium"
 > personality = "pragmatic"
 > approval_policy = "on-request"
 > approvals_reviewer = "auto_review"
