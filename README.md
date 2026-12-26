@@ -7,7 +7,29 @@ This repository is the source of truth for:
 - custom skills and their evaluation fixtures;
 - global `AGENTS.md`, the coding-preferences skill, and reply style;
 - recommended Codex configuration;
+- a copyable architecture checker for JavaScript and TypeScript projects;
 - bilingual Raycast snippets for AI collaboration.
+
+## Architecture checks
+
+The [architecture checker](architecture/README.md) lets a cart import the
+catalog's public contract and rejects a direct import of its database client.
+Copy it into your repo and define your own boundaries in
+[`project.ts`](architecture/src/project.ts). It runs independently of Codex.
+
+For an existing project with its dependencies installed, run these commands
+from this checkout with Node.js 24.24 or newer. The checker gets its own
+compiler and lockfile under `tools/architecture/`.
+
+```sh
+node architecture/copy.ts --isolate-deps /path/to/project
+cd /path/to/project
+npm ci --prefix tools/architecture --ignore-scripts
+node tools/architecture/check.ts --discover
+```
+
+In a new project, [test a boundary before writing application code](architecture/src/README.md#try-a-decision-before-writing-app-code).
+In an existing codebase, [record the violations you have reviewed and block new ones in CI](architecture/src/ADOPTION.md).
 
 ## Coding benchmark
 
@@ -382,6 +404,7 @@ any other `[agents]` settings, then start a new Codex chat to load the cleanup.
 ├── update-config.sh
 ├── sync-skills.sh
 ├── sync-agents-md.sh
+├── architecture/
 ├── codex-usage/
 └── script/build_and_run.sh
 ```
