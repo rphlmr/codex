@@ -5,6 +5,9 @@ import { describe, it } from "node:test";
 
 import { makeProject, makeWorkspace } from "../../../test/project/fixture.ts";
 
+const peerConfig = (file: string) =>
+  JSON.stringify({ compilerOptions: { paths: { peer: [file] } } });
+
 await describe("TypeScript project adapter", async () => {
   await it("should resolve inherited path aliases for every static form including require and dynamic import", () => {
     using project = makeProject({
@@ -131,6 +134,36 @@ await describe("TypeScript project adapter", async () => {
     const { issues } = project.scan();
 
     assert.equal(issues[0]?.code, "file_cycle");
+  });
+
+  await it("resolves a transitive file in its own config in either traversal order", () => {
+    for (const [from, to] of [
+      ["a", "b"],
+      ["b", "a"],
+    ] as const) {
+      const caller = `src/${from}`;
+      const library = `src/${to}`;
+      const config = `${library}/tsconfig.json`;
+      using project = makeProject({
+        [`${caller}/tsconfig.json`]: peerConfig("./ok.ts"),
+        [`${caller}/use.ts`]: `import "../${to}/contract.js";`,
+        [`${caller}/ok.ts`]: "",
+        [config]: peerConfig("./bad.test.ts"),
+        [`${library}/contract.ts`]: 'import "peer";',
+        [`${library}/bad.test.ts`]: "",
+        [`${library}/ok.ts`]: "",
+      });
+
+      for (const scope of [[], [library]]) {
+        const { issues } = project.scan({ scope });
+        assert.deepEqual(
+          issues.map(({ file, target, code }) => [file, target, code]),
+          [[`${library}/contract.ts`, `${library}/bad.test.ts`, "test_import"]],
+        );
+      }
+      project.write(config, peerConfig("./ok.ts"));
+      assert.deepEqual(project.scan().issues, []);
+    }
   });
 
   await it("should fail visibly for broken configurations, empty scopes, parse errors and cancellation", () => {

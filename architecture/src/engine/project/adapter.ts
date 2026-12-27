@@ -67,13 +67,16 @@ export interface ImportRequest {
   readonly mode: "module" | "require";
 }
 
+/** A mixed import can use different type and runtime exports at the same site. */
+export type ResolvePhase = (phase: Phase) => Pick<Dependency, "target" | "resolution">;
+
 /** Resolve each import against the configuration of its own file. */
 export interface ModuleInput {
   readonly file: string;
   readonly source: ts.SourceFile;
   readonly checker: Checker;
   readonly syntax: SyntaxRequest | undefined;
-  readonly resolve: (request: ImportRequest) => Pick<Dependency, "target" | "resolution">;
+  readonly resolve: (requests: readonly ImportRequest[]) => readonly ResolvePhase[];
 }
 
 /** Syntax information belonging to one file. Discard it after collecting facts. */

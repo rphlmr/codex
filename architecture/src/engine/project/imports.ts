@@ -3,7 +3,7 @@ import * as ts from "typescript/ast";
 
 import type { Dependency, Location, Phase, Selection } from "../model/contract.ts";
 import type { CheckedModule } from "../rules/contract.ts";
-import type { ImportRequest, ModuleInput, Origin } from "./adapter.ts";
+import type { ImportRequest, ModuleInput, Origin, ResolvePhase } from "./adapter.ts";
 import { readExports } from "./exports.ts";
 import { createSyntaxReader } from "./syntax.ts";
 
@@ -12,6 +12,10 @@ interface ImportSite {
   readonly argument: ts.Node | undefined;
   readonly mode: ImportRequest["mode"];
   readonly phase: Phase;
+}
+
+interface LiteralSite extends ImportRequest {
+  readonly node: ts.Node;
 }
 
 function getImportSite(node: ts.Node): ImportSite | null {
@@ -227,6 +231,7 @@ export function readModule({ file, source, checker, resolve, syntax }: ModuleInp
   const namespaces = new Map<string, Namespace>();
   const bindings: Bindings = new Map();
   const computed: CheckedModule["computed"][number][] = [];
+  const sites: LiteralSite[] = [];
   const reader = syntax && createSyntaxReader({ file, source, checker, locate, request: syntax });
 
   function locate(node: ts.Node): Location {
@@ -235,18 +240,21 @@ export function readModule({ file, source, checker, resolve, syntax }: ModuleInp
     return { file, line: line + 1, column: character + 1 };
   }
 
-  function record({ node, argument, phase, mode }: ImportSite) {
+  function collect({ node, argument, phase, mode }: ImportSite) {
     if (!argument || !ts.isStringLiteralLikeNode(argument)) {
       const call = ts.isCallExpression(node) && argument && !ts.isSpreadElement(argument);
       const kind = call ? (mode === "require" ? "require" : "import") : null;
       computed.push({ ...locate(node), kind });
       return;
     }
+    sites.push({ node, literal: argument, mode, phase });
+  }
 
+  function record({ node, literal, phase }: LiteralSite, destination: ResolvePhase) {
     const dependency: CollectedEdge = {
       ...locate(node),
-      ...resolve({ literal: argument, mode, phase }),
-      specifier: argument.text,
+      ...destination(phase),
+      specifier: literal.text,
       phase,
       selections: [],
     };
@@ -257,7 +265,7 @@ export function readModule({ file, source, checker, resolve, syntax }: ModuleInp
     let typeDependency = dependency;
 
     if (phase === "runtime" && clause?.elements.some((item) => item.isTypeOnly)) {
-      const typed = resolve({ literal: argument, mode, phase: "type" });
+      const typed = destination("type");
 
       if (typed.target !== dependency.target || typed.resolution !== dependency.resolution) {
         typeDependency = { ...dependency, ...typed, phase: "type", selections: [] };
@@ -273,13 +281,24 @@ export function readModule({ file, source, checker, resolve, syntax }: ModuleInp
     const site = getImportSite(node);
 
     if (site) {
-      record(site);
+      collect(site);
     }
 
     node.forEachChild(visit);
   }
 
   visit(source);
+  // Resolve together, then record in source order before linking namespace uses and exports.
+  const destinations = resolve(sites);
+  for (const [index, site] of sites.entries()) {
+    const destination = destinations[index];
+    if (!destination) {
+      throw new Error(`Missing resolution for ${site.literal.text} in ${file}.`);
+    }
+
+    record(site, destination);
+  }
+
   readNamespaceUses(source, { namespaces, checker });
 
   const exports = readExports({ source, locate, bindings, edges });

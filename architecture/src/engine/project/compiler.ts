@@ -7,7 +7,7 @@ import type { Evidence, Source } from "../model/contract.ts";
 import type { CheckedModule, Policy } from "../rules/contract.ts";
 import type { Project } from "./adapter.ts";
 import { getSyntaxRequest } from "../rules/check.public.ts";
-import { createResolver } from "./resolution.ts";
+import { createExportLookup, createResolver } from "./resolution.ts";
 import { collectEvidence } from "./evidence.ts";
 import { readModule } from "./imports.ts";
 
@@ -95,9 +95,11 @@ export function readModules({
       api,
       project,
       program,
+      signal,
       sources,
       resolver,
       packageResolver,
+      lookupExport: createExportLookup(packageResolver),
       options,
       runtime,
     };

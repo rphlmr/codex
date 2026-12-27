@@ -5,7 +5,53 @@ import { describe, it } from "node:test";
 
 import { makeProject, makeWorkspace } from "../../../test/project/fixture.ts";
 
+const conditionsConfig = (conditions: string[]) =>
+  JSON.stringify({ compilerOptions: { module: "NodeNext", customConditions: conditions } });
+
+const labelsManifest = (extra: boolean) =>
+  JSON.stringify({
+    name: "@studio/labels",
+    exports: {
+      ".": {
+        types: "./src/labels/contract.ts",
+        import: "./src/labels/draft.test.ts",
+        require: "./src/labels/keys.ts",
+      },
+      ...(extra && { "./extra": "./src/labels/api.ts" }),
+    },
+  });
+
 await describe("workspace conditions", async () => {
+  await it("keeps an export specific to each config and reads changed conditions on the next scan", () => {
+    const preview = "apps/preview/tsconfig.json";
+    using project = makeProject({
+      ...makeWorkspace(),
+      "apps/editor/tsconfig.json": conditionsConfig([]),
+      "apps/preview/package.json": JSON.stringify({ name: "preview", type: "module" }),
+      [preview]: conditionsConfig(["preview"]),
+      "apps/preview/src/font/use.ts": 'import "@studio/labels";',
+      "packages/labels/package.json": JSON.stringify({
+        name: "@studio/labels",
+        exports: { ".": { preview: "./src/labels/draft.test.ts", default: "./src/labels/api.ts" } },
+      }),
+      "packages/labels/src/labels/draft.test.ts": "",
+    });
+
+    const initial = project.scan();
+    assert.deepEqual(
+      initial.dependencies.map(({ target }) => target),
+      ["packages/labels/src/labels/api.ts", "packages/labels/src/labels/draft.test.ts"],
+    );
+    assert.deepEqual(
+      initial.issues.map(({ code, file }) => [code, file]),
+      [["test_import", "apps/preview/src/font/use.ts"]],
+    );
+    project.write(preview, conditionsConfig([]));
+    assert.deepEqual(project.scan().issues, []);
+    project.write(preview, conditionsConfig(["preview"]));
+    assert.deepEqual(project.scan(), initial);
+  });
+
   await it("should preserve the importer's Bundler conditions with and without a workspace link", () => {
     using project = makeProject({
       ...makeWorkspace(),
@@ -193,6 +239,58 @@ await describe("workspace conditions", async () => {
 });
 
 await describe("mixed imports", async () => {
+  await it("preserves order, conditions and missing subpaths across import batches", () => {
+    const path = "packages/labels/package.json";
+    const repeats = Array.from({ length: 255 }, () => 'import "./palette.js";');
+    using project = makeProject({
+      ...makeWorkspace(),
+      [path]: labelsManifest(false),
+      "packages/labels/src/labels/contract.ts": "export type Title = string;",
+      "packages/labels/src/labels/draft.test.ts": "export const title = 'draft';",
+      "apps/editor/src/font/palette.ts": "",
+      "apps/editor/src/font/use.ts": [
+        ...repeats,
+        'import { type Title, title } from "@studio/labels";',
+        'require("@studio/labels");',
+        'import "@studio/labels/extra";',
+        'import "@studio/labels/extra";',
+      ].join("\n"),
+    });
+
+    const { dependencies, issues } = project.scan();
+    assert.deepEqual(
+      dependencies.slice(0, repeats.length).map(({ line, target }) => [line, target]),
+      repeats.map((_, index) => [index + 1, "apps/editor/src/font/palette.ts"]),
+    );
+    assert.deepEqual(
+      dependencies.slice(repeats.length).map(({ line, phase, target }) => [line, phase, target]),
+      [
+        [256, "runtime", "packages/labels/src/labels/draft.test.ts"],
+        [256, "type", "packages/labels/src/labels/contract.ts"],
+        [257, "runtime", "packages/labels/src/labels/keys.ts"],
+        [258, "runtime", null],
+        [259, "runtime", null],
+      ],
+    );
+    assert.deepEqual(dependencies[255]?.selections, [{ name: "title", phase: "runtime" }]);
+    assert.deepEqual(dependencies[256]?.selections, [{ name: "Title", phase: "type" }]);
+    assert.deepEqual(
+      issues.map(({ line, code }) => [line, code]),
+      [
+        [256, "test_import"],
+        [258, "package_boundary"],
+        [259, "package_boundary"],
+      ],
+    );
+    project.write(path, labelsManifest(true));
+    const updated = project.scan();
+    assert.deepEqual(updated.issues, issues.slice(0, 1));
+    assert.deepEqual(
+      updated.dependencies.slice(-2).map(({ target }) => target),
+      ["packages/labels/src/labels/api.ts", "packages/labels/src/labels/api.ts"],
+    );
+  });
+
   await it("should check both destinations when inline type members and values resolve to different files", () => {
     using project = makeProject({
       "package.json": JSON.stringify({
