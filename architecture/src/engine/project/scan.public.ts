@@ -43,7 +43,10 @@ function editSource(root: string, { file, apply }: SourceEdit) {
 }
 
 /** Read a project without importing or executing its modules. The caller owns the reporting policy. */
-export function scanProject(options: ProjectInput, configure: (files: readonly string[]) => Policy) {
+export function scanProject(
+  options: ProjectInput,
+  configure: (files: readonly string[]) => Policy,
+) {
   const project = readProject(options);
   const conventions = configure(Object.freeze(project.files));
   const sources = indexSources({
@@ -57,7 +60,9 @@ export function scanProject(options: ProjectInput, configure: (files: readonly s
 
   const { edit } = options;
   if (edit && (!selected.has(edit.file) || sources.get(edit.file)?.role === "test")) {
-    throw new Error(`Cannot edit ${edit.file}. Choose an implementation file in the project inventory.`);
+    throw new Error(
+      `Cannot edit ${edit.file}. Choose an implementation file in the project inventory.`,
+    );
   }
 
   const change = edit && editSource(project.root, edit);

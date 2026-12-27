@@ -8,14 +8,14 @@ import { compareBaseline, formatBaseline, parseBaseline } from "./compare.public
 
 const orders = "src/orders/list.ts";
 const item = "src/catalog/item.ts";
-const entry = "src/catalog/contract.ts";
+const contract = "src/catalog/contract.ts";
 const privateImport = 'import "../catalog/item.js";';
 const project = defineProject({});
 
-describe("reviewed architecture debt", () => {
-  it("should match moved findings without relying on locations, wording or entry order", () => {
+await describe("reviewed architecture debt", async () => {
+  await it("should match moved findings without relying on locations, wording or entry order", () => {
     using app = makeProject({
-      [orders]: privateImport + '\nimport "./missing.js";',
+      [orders]: `${privateImport}\nimport "./missing.js";`,
       [item]: "export const item = 1;",
     });
     const first = project.discover({ root: app.root });
@@ -25,7 +25,7 @@ describe("reviewed architecture debt", () => {
     assert.doesNotMatch(text, /"line"|"column"|"message"|export const/);
     assert.equal(formatBaseline({ ...parsed, entries: parsed.entries.toReversed() }), text);
 
-    app.write(orders, '\n// unrelated\nimport "./missing.js";\n' + privateImport);
+    app.write(orders, `\n// unrelated\nimport "./missing.js";\n${privateImport}`);
     const current = project.discover({ root: app.root });
     assert.equal(formatBaseline(current.baseline), text);
     assert.deepEqual(compareBaseline({ current, baseline: parsed }), {
@@ -36,7 +36,7 @@ describe("reviewed architecture debt", () => {
       unapproved: [],
     });
 
-    app.write(orders, privateImport + "\n" + privateImport);
+    app.write(orders, `${privateImport}\n${privateImport}`);
     const replaced = project.discover({ root: app.root });
     const change = compareBaseline({ current: replaced, baseline: parsed });
     assert.equal(change.status, "regression");
@@ -46,7 +46,11 @@ describe("reviewed architecture debt", () => {
     assert.equal(change.retired[0]?.code, "unresolved_import");
     assert.equal(change.added[0]?.issue?.target, item);
 
-    const edited = compareBaseline({ current: replaced, baseline: replaced.baseline, base: parsed });
+    const edited = compareBaseline({
+      current: replaced,
+      baseline: replaced.baseline,
+      base: parsed,
+    });
     assert.equal(edited.status, "regression");
     assert.deepEqual(
       edited.unapproved,
@@ -54,8 +58,12 @@ describe("reviewed architecture debt", () => {
     );
   });
 
-  it("should require retiring fixed debt and reject its return even when the previous file is restored", () => {
-    using app = makeProject({ [orders]: privateImport, [item]: "export {};", [entry]: "export {};" });
+  await it("should require retiring fixed debt and reject its return even when the previous file is restored", () => {
+    using app = makeProject({
+      [orders]: privateImport,
+      [item]: "export {};",
+      [contract]: "export {};",
+    });
     const old = project.discover({ root: app.root });
     app.write(orders, 'import "../catalog/contract.js";');
     const current = project.discover({ root: app.root });
@@ -70,9 +78,13 @@ describe("reviewed architecture debt", () => {
     );
   });
 
-  it("should keep the rule, active restricted members, phase and underlying boundary", () => {
+  await it("should keep the rule, active restricted members, phase and underlying boundary", () => {
     const rules = defineRules("forbid-import", {
-      "orders/no-storage": { target: item, members: ["load", "deleteItem"], message: "Use the catalog." },
+      "orders/no-storage": {
+        target: item,
+        members: ["load", "deleteItem"],
+        message: "Use the catalog.",
+      },
     });
     const policy = defineProject({ rules: [rules] });
     using app = makeProject({
@@ -85,7 +97,10 @@ describe("reviewed architecture debt", () => {
       return compareBaseline({ current: policy.discover({ root: app.root }), baseline });
     };
 
-    assert.equal(compare('import { format, load as read } from "../catalog/item.js";').status, "clean");
+    assert.equal(
+      compare('import { format, load as read } from "../catalog/item.js";').status,
+      "clean",
+    );
     const result = compare('import { deleteItem } from "../catalog/item.js";');
     assert.equal(result.status, "regression");
     assert.deepEqual(result.added[0]?.entry, {
@@ -93,14 +108,18 @@ describe("reviewed architecture debt", () => {
       file: orders,
       target: item,
       ruleId: "orders/no-storage",
-      dependency: { specifier: "../catalog/item.js", phase: "runtime", members: [["deleteItem", "runtime"]] },
+      dependency: {
+        specifier: "../catalog/item.js",
+        phase: "runtime",
+        members: [["deleteItem", "runtime"]],
+      },
       boundary: "private_import",
       remedy: "use_contract",
     });
     assert.equal(compare('import type { load } from "../catalog/item.js";').status, "regression");
   });
 
-  it("should retire a forbidden member without accepting its return or another alias of the same member", () => {
+  await it("should retire a forbidden member without accepting its return or another alias of the same member", () => {
     const policy = defineProject({
       rules: [
         defineRules("forbid-import", {
@@ -125,15 +144,21 @@ describe("reviewed architecture debt", () => {
     assert.equal(compareBaseline({ current: first, baseline: current.baseline }).added.length, 1);
     app.write(orders, 'import { readFileSync as load, readFileSync as get } from "node:fs";');
     const duplicate = policy.discover({ root: app.root });
-    assert.equal(compareBaseline({ current: duplicate, baseline: current.baseline }).added.length, 1);
+    assert.equal(
+      compareBaseline({ current: duplicate, baseline: current.baseline }).added.length,
+      1,
+    );
   });
 
-  it("should distinguish syntax subjects without persisting the text", () => {
+  await it("should distinguish syntax subjects without persisting the text", () => {
     const policy = defineProject({
       coding: { noLintDisable: true, maxParameters: 2 },
       rules: [
         defineRules("forbid-global", {
-          "orders/no-console": { names: ["console.warn", "console.log"], message: "Use the logger." },
+          "orders/no-console": {
+            names: ["console.warn", "console.log"],
+            message: "Use the logger.",
+          },
         }),
       ],
     });
@@ -151,8 +176,11 @@ describe("reviewed architecture debt", () => {
       /internal note|console.warn|orderModule|eslint-disable|save/,
     );
 
-    app.write(orders, "\n" + source.replace("internal note", "different note"));
-    assert.equal(compareBaseline({ current: policy.discover({ root: app.root }), baseline }).status, "clean");
+    app.write(orders, `\n${source.replace("internal note", "different note")}`);
+    assert.equal(
+      compareBaseline({ current: policy.discover({ root: app.root }), baseline }).status,
+      "clean",
+    );
     app.write(
       orders,
       source
@@ -169,7 +197,7 @@ describe("reviewed architecture debt", () => {
     assert.equal(result.retired.length, 4);
   });
 
-  it("should reject invalid input even if it would otherwise approve an empty graph", () => {
+  await it("should reject invalid input even if it would otherwise approve an empty graph", () => {
     const valid = { code: "private_import", file: orders, target: item };
     for (const invalid of [
       "broken",

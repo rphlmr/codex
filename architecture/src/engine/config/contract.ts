@@ -4,7 +4,9 @@ import type { Rules } from "../rules/contract.ts";
 /** Reject extra keys carried by spreads while preserving completion on the actual fields. */
 export type Checked<Shape, Keys extends string> = Shape &
   // Parameters<typeof helper> sees the full string constraint. Leave the original shape intact.
-  (string extends Keys ? unknown : { readonly [K in Keys]?: K extends keyof Shape ? unknown : never });
+  (string extends Keys
+    ? unknown
+    : { readonly [K in Keys]?: K extends keyof Shape ? unknown : never });
 
 /** Match the source of a check, including the importer of a changed file. Paths are relative to the project root. */
 export interface RuleOverride {

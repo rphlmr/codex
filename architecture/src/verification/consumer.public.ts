@@ -124,7 +124,10 @@ export function verifyConsumer(module: PortableModule, input: Options) {
   const options = parseDefinition(OptionsSchema, input);
   const files = parseDefinition(FileListSchema, module.files);
   const dependencies = parseDefinition(z.array(PackageNameSchema), module.dependencies);
-  if (options.runtime === "node" && [options.entry, ...files].some((file) => /\.[jt]sx$/.test(file))) {
+  if (
+    options.runtime === "node" &&
+    [options.entry, ...files].some((file) => /\.[jt]sx$/.test(file))
+  ) {
     throw new Error("Use runtime: 'tsx' to run a consumer with JSX files.");
   }
   const root = realpathSync(options.root);
@@ -134,7 +137,9 @@ export function verifyConsumer(module: PortableModule, input: Options) {
   const entry = basename(options.entry);
   stageConsumer({ ...options, root, directory, files, dependencies });
 
-  const compiler = fileURLToPath(new URL("./bin/tsc", import.meta.resolve("typescript/package.json")));
+  const compiler = fileURLToPath(
+    new URL("./bin/tsc", import.meta.resolve("typescript/package.json")),
+  );
   const output = runNode({ root: directory, args: [compiler, "--listFiles", "--noEmit"] });
   const loaded = output
     .split(/\r?\n/u)
@@ -143,7 +148,7 @@ export function verifyConsumer(module: PortableModule, input: Options) {
     .filter((file) => file !== entry && !file.split("/").includes("node_modules"));
 
   assert.deepEqual(
-    loaded.sort(),
+    loaded.toSorted(),
     files.toSorted(),
     "The consumer must compile every declared source and no other application file.",
   );

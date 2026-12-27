@@ -34,8 +34,9 @@ export function inspectConfigured<Keys extends string = never>({
 }): Report {
   const { root = process.cwd(), policy, withInventory, ...input } = resolveOptions(options);
   const capture = evidence ? { evidence } : {};
-  const graph = scanProject({ ...input, ...policy, ...capture, ...(edit && { edit }), root }, (files) =>
-    configure ? withInventory(configure(files)) : policy,
+  const graph = scanProject(
+    { ...input, ...policy, ...capture, ...(edit && { edit }), root },
+    (files) => (configure ? withInventory(configure(files)) : policy),
   );
 
   return analyze({ ...graph, ...capture });

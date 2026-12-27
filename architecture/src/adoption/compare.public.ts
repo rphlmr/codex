@@ -8,9 +8,12 @@ export function parseBaseline(text: string): Baseline {
   try {
     value = JSON.parse(text);
   } catch (cause) {
-    throw new Error("Cannot read the architecture baseline. Restore valid JSON from version control.", {
-      cause,
-    });
+    throw new Error(
+      "Cannot read the architecture baseline. Restore valid JSON from version control.",
+      {
+        cause,
+      },
+    );
   }
 
   return validate(value);
@@ -33,7 +36,7 @@ function validate(value: unknown): Baseline {
 /** One occurrence per line keeps removals easy to review, including repeated identical imports. */
 export function formatBaseline(baseline: Baseline) {
   const { version, entries } = validate(baseline);
-  const rows = entries.map((entry) => JSON.stringify(entry)).sort();
+  const rows = entries.map((entry) => JSON.stringify(entry)).toSorted();
   const body = rows.length ? `\n    ${rows.join(",\n    ")}\n  ` : "";
 
   return `{\n  "version": ${version},\n  "entries": [${body}]\n}\n`;

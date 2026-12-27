@@ -24,11 +24,11 @@ const issue: Issue = {
   message: "Original advice.",
 };
 
-describe("display messages", () => {
-  it("uses the complete report for incoming imports and retains the original when no direct import is available", () => {
+await describe("display messages", async () => {
+  await it("uses the complete report for incoming imports and retains the original when no direct import is available", () => {
     const messages = defineMessages({
-      private_import: ({ from, to, direct }) =>
-        direct ? `${from?.owner} needs ${to?.owner} via ${direct.specifier}` : undefined,
+      private_import: ({ from: caller, to: target, direct }) =>
+        direct ? `${caller?.owner} needs ${target?.owner} via ${direct.specifier}` : undefined,
     });
     const format = createMessageFormatter(report, messages);
 
@@ -44,7 +44,7 @@ describe("display messages", () => {
     );
   });
 
-  it("keeps an indirect cycle hop and protects raw evidence from a callback modifying its input", () => {
+  await it("keeps an indirect cycle hop and protects raw evidence from a callback modifying its input", () => {
     const cycle: Issue = {
       ...issue,
       code: "owner_cycle",
@@ -54,13 +54,13 @@ describe("display messages", () => {
     };
     const before = structuredClone({ report, cycle });
     const format = createMessageFormatter(report, {
-      owner_cycle: ({ issue, from, dependency, direct }) => {
+      owner_cycle: ({ issue: finding, from: caller, dependency: hop, direct }) => {
         assert.equal(direct, undefined);
-        assert.equal(dependency?.target, to.file);
-        Object.assign(from ?? {}, { owner: "different" });
-        Object.assign(dependency ?? {}, { specifier: "different" });
-        Object.assign(issue, { message: "different" });
-        return issue.route.join(" / ");
+        assert.equal(hop?.target, to.file);
+        Object.assign(caller ?? {}, { owner: "different" });
+        Object.assign(hop ?? {}, { specifier: "different" });
+        Object.assign(finding, { message: "different" });
+        return finding.route.join(" / ");
       },
     });
 
@@ -68,9 +68,15 @@ describe("display messages", () => {
     assert.deepEqual({ report, cycle }, before);
   });
 
-  it("keeps static and unhandled messages separate and rejects invalid output", () => {
-    assert.equal(createMessageFormatter(report, { private_import: "Use a port." })(issue), "Use a port.");
-    assert.equal(createMessageFormatter(report, { test_import: "Use a factory." })(issue), issue.message);
+  await it("keeps static and unhandled messages separate and rejects invalid output", () => {
+    assert.equal(
+      createMessageFormatter(report, { private_import: "Use a port." })(issue),
+      "Use a port.",
+    );
+    assert.equal(
+      createMessageFormatter(report, { test_import: "Use a factory." })(issue),
+      issue.message,
+    );
     for (const invalid of [
       null,
       [],
@@ -78,11 +84,13 @@ describe("display messages", () => {
       { private_import: " " },
       { private_import: async () => "Wait" },
     ]) {
-      assert.throws(() => defineMessages(invalid as never));
+      // @ts-expect-error Unknown or malformed messages must fail at runtime.
+      assert.throws(() => defineMessages(invalid));
     }
     for (const value of ["", 1, null, Promise.reject(new Error("Rejected"))]) {
       assert.throws(
-        () => createMessageFormatter(report, { private_import: () => value as never })(issue),
+        // @ts-expect-error Message callbacks must return synchronous strings or undefined.
+        () => createMessageFormatter(report, { private_import: () => value })(issue),
         /private_import/,
       );
     }

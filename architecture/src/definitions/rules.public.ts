@@ -1,11 +1,19 @@
 import { z } from "zod";
 
-import type { GlobalRule, ImportRule, PrivateEntryRule, RegistryRule } from "../engine/rules/contract.ts";
+import type {
+  GlobalRule,
+  ImportRule,
+  PrivateEntryRule,
+  RegistryRule,
+} from "../engine/rules/contract.ts";
 import { handleInvalidPromise, parseDefinition } from "../engine/config/validation.public.ts";
 import { DirectoriesSchema, assertRecord } from "./contract.ts";
 import { files } from "./selectors.public.ts";
 
-type Named<Kind extends string, Check extends { readonly message?: unknown }> = Omit<Check, "ruleId"> & {
+type Named<Kind extends string, Check extends { readonly message?: unknown }> = Omit<
+  Check,
+  "ruleId"
+> & {
   readonly kind: Kind;
   readonly message: NonNullable<Check["message"]>;
 };
@@ -29,7 +37,9 @@ type Mixed<Kinds extends Readonly<Record<string, string>>> = {
 };
 // A widened union cannot guarantee that each entry supplies the fields of the runtime kind.
 type Fields<Kind extends Rule["kind"]> = {
-  [Tag in Rule["kind"]]: [Kind] extends [Tag] ? Omit<OfKind<Tag>, "kind"> & { readonly kind?: never } : never;
+  [Tag in Rule["kind"]]: [Kind] extends [Tag]
+    ? Omit<OfKind<Tag>, "kind"> & { readonly kind?: never }
+    : never;
 }[Rule["kind"]];
 
 const kinds: readonly Rule["kind"][] = [
@@ -74,7 +84,9 @@ export function defineRules(...args: [RuleSet] | [Rule["kind"], Group<string, ob
       assertRecord(fields, `rules["${id}"]`);
 
       if ("kind" in fields) {
-        throw new Error(`Rule "${id}" already has the group kind "${kind}". Remove its kind field.`);
+        throw new Error(
+          `Rule "${id}" already has the group kind "${kind}". Remove its kind field.`,
+        );
       }
 
       return [id, { ...fields, kind }];
@@ -104,7 +116,9 @@ export function restrictImports<const Name extends string>(
   const entries = Object.entries<Restriction>(rules).map(([id, rule]) => {
     assertRecord(rule, `rules["${id}"]`);
     if ("from" in rule || "phase" in rule || "kind" in rule) {
-      throw new Error(`Rule "${id}" inherits from, phase and kind. Use except to narrow its scope.`);
+      throw new Error(
+        `Rule "${id}" inherits from, phase and kind. Use except to narrow its scope.`,
+      );
     }
 
     const { except, ...rest } = rule;

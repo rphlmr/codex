@@ -9,8 +9,8 @@ import { defineOwnership, markedOwners } from "./ownership.public.ts";
 import { defineProject } from "./project.public.ts";
 import { defineRules } from "./rules.public.ts";
 
-describe("ownership definitions", () => {
-  it("distinguishes an owner's marker from its siblings and nested features", () => {
+await describe("ownership definitions", async () => {
+  await it("distinguishes an owner's marker from its siblings and nested features", () => {
     const inventory = new Set([
       "src/cart/work.public.ts",
       "src/cart/lib/work.public.ts",
@@ -32,11 +32,17 @@ describe("ownership definitions", () => {
       assert.deepEqual([group.files(source), group.marker(source)], expected, file);
     }
 
-    assert.throws(() => markedOwners(inventory, { under: "src", marker: "work.test.ts" }), /implementation/);
-    assert.throws(() => markedOwners(inventory, { under: "src", marker: "lib/work.ts" }), /segment/);
+    assert.throws(
+      () => markedOwners(inventory, { under: "src", marker: "work.test.ts" }),
+      /implementation/,
+    );
+    assert.throws(
+      () => markedOwners(inventory, { under: "src", marker: "lib/work.ts" }),
+      /segment/,
+    );
   });
 
-  it("selects only declared layers in the active ownership policy", () => {
+  await it("selects only declared layers in the active ownership policy", () => {
     const { inLayer } = defineOwnership(new Set(), [
       { under: "api", by: "layer", layers: ["domain", "store"], standalone: ["startup"] },
       { under: "api/tasks", by: "folder" },
@@ -54,7 +60,7 @@ describe("ownership definitions", () => {
     assert.throws(() => inLayer([]));
   });
 
-  it("uses the nearest folder group and stops before a layer or startup folder", () => {
+  await it("uses the nearest folder group and stops before a layer or startup folder", () => {
     const { owner } = defineOwnership(new Set(), [
       {
         under: "app/jobs",
@@ -79,7 +85,7 @@ describe("ownership definitions", () => {
     assert.equal(owner("shared/clock.ts", null), null);
   });
 
-  it("uses the full inventory for adjacent files and isolates nested roots and startup trees", () => {
+  await it("uses the full inventory for adjacent files and isolates nested roots and startup trees", () => {
     const inventory = new Set([
       "api/billing/checkout/domain/cart.ts",
       "api/billing/checkout/adapters/db.ts",
@@ -88,7 +94,12 @@ describe("ownership definitions", () => {
       "api/imports/vendor/domain/item.ts",
     ]);
     const { owner } = defineOwnership(inventory, [
-      { under: "api", by: "layer", layers: ["domain", "application", "adapters"], standalone: ["start"] },
+      {
+        under: "api",
+        by: "layer",
+        layers: ["domain", "application", "adapters"],
+        standalone: ["start"],
+      },
       { under: "api/imports", by: "folder" },
     ]);
 
@@ -103,7 +114,7 @@ describe("ownership definitions", () => {
     assert.equal(owner("api/index.ts", null), "api");
   });
 
-  it("indexes untracked markers outside the scope once and keeps ignored files and tests out of owner discovery", () => {
+  await it("indexes untracked markers outside the scope once and keeps ignored files and tests out of owner discovery", () => {
     using app = makeProject({
       ".gitignore": "server/drafts/\n",
       "server/billing/cart/domain/item.ts": "",
@@ -114,7 +125,9 @@ describe("ownership definitions", () => {
       "server/drafts/ignored.ts": "invalid source",
       "tools/architecture/ignored.ts": "invalid source",
     });
-    const env = Object.fromEntries(Object.entries(process.env).filter(([key]) => !key.startsWith("GIT_")));
+    const env = Object.fromEntries(
+      Object.entries(process.env).filter(([key]) => !key.startsWith("GIT_")),
+    );
     execFileSync("git", ["init", "--quiet"], { cwd: app.root, env });
     const inventory = { source: "git", exclude: ["tools/architecture"] } as const;
     const { implementations } = gitSources({ root: app.root, exclude: inventory.exclude });
@@ -156,9 +169,12 @@ describe("ownership definitions", () => {
     assert.equal(full.issues[0].ruleId, "store/no-public-adapter");
   });
 
-  it("rejects ambiguous roots and groups that cannot be reached", () => {
+  await it("rejects ambiguous roots and groups that cannot be reached", () => {
     assert.throws(
-      () => defineOwnership(new Set(), [{ under: "app", by: "folder", groups: ["jobs"], stopAt: ["jobs"] }]),
+      () =>
+        defineOwnership(new Set(), [
+          { under: "app", by: "folder", groups: ["jobs"], stopAt: ["jobs"] },
+        ]),
       /unreachable/,
     );
     assert.throws(
@@ -176,7 +192,7 @@ describe("ownership definitions", () => {
     assert.throws(() => defineOwnership(new Set(), [{ under: "app", by: "layer", layers: [] }]));
   });
 
-  it("recognizes layers directly under the root without treating tests as ownership markers", () => {
+  await it("recognizes layers directly under the root without treating tests as ownership markers", () => {
     const { owner } = defineOwnership(
       new Set([
         "src/orders/domain/entry.ts",

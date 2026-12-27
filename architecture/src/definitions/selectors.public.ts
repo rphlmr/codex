@@ -93,10 +93,11 @@ export function pathsUnder(directory: string, names: readonly string[]) {
 }
 
 /** Give related project paths stable names. Paths and file extensions remain literal. */
-export function definePaths<const Root extends string, const Paths extends Readonly<Record<string, string>>>(
-  directory: Root,
-  paths: Paths,
-) {
+export function definePaths<
+  const Root extends string,
+  const Paths extends Readonly<Record<string, string>>,
+>(directory: Root, paths: Paths): { readonly [Name in keyof Paths]: `${Root}/${Paths[Name]}` };
+export function definePaths(directory: string, paths: Readonly<Record<string, string>>) {
   const parent = parseDefinition(ProjectPathSchema, directory);
   assertRecord(paths, "paths");
   const entries = Object.entries(paths);
@@ -112,9 +113,7 @@ export function definePaths<const Root extends string, const Paths extends Reado
     return [name, `${parent}/${parseDefinition(ProjectPathSchema, path)}`] as const;
   });
 
-  return Object.freeze(Object.fromEntries(named)) as {
-    readonly [Name in keyof Paths]: `${Root}/${Paths[Name]}`;
-  };
+  return Object.freeze(Object.fromEntries(named));
 }
 
 /**
@@ -136,7 +135,7 @@ export function files(input: z.input<typeof ScopeSchema>): FileSelector {
   const exact = only && new Set(only);
   const exclusions = except.map(exception);
 
-  return function matches(source: Source) {
+  return function matchesScope(source: Source) {
     const { file } = source;
 
     return (

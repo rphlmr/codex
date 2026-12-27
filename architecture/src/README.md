@@ -371,7 +371,7 @@ Run `--discover` to see how many files each check covers.
 
 | Rule             | Behavior                                                                                                                                                    |
 | ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `kebabCasePaths` | Require names like `price-list.public.ts`. Route segments such as `[id]`, `$id`, `_index` and `(group)` are supported. A source predicate limits the check. |
+| `kebabCasePaths` | Use `"strict"` for names like `price-list.public.ts` in every path segment. Use `true` or a source predicate to also allow routing names like `[id]`, `$id`, `_index` and `(group)`. A predicate limits the check to matching files. |
 | `noLintDisable`  | Reject ESLint and Oxlint disable comments. Strings and JSX text are ignored.                                                                                |
 | `maxParameters`  | Allow two positional parameters. A TypeScript `this` parameter is excluded. A numeric limit can include zero. Use `false` to disable it.                    |
 

@@ -47,7 +47,9 @@ function readAction({ values, scope }: Command): Action {
   }
 
   if (!discover && baseline[0] !== "init") {
-    throw new Error("Choose --baseline init to create a reference or --baseline prune to retire fixed debt.");
+    throw new Error(
+      "Choose --baseline init to create a reference or --baseline prune to retire fixed debt.",
+    );
   }
 
   return { mode: discover ? "discover" : "init" };
@@ -88,7 +90,14 @@ export function prepareAdoption(command: Command) {
   if (mode === "discover") {
     return {
       report,
-      json: { mode, counts, coding: current.coding, decisions: current.decisions, areas, priorities },
+      json: {
+        mode,
+        counts,
+        coding: current.coding,
+        decisions: current.decisions,
+        areas,
+        priorities,
+      },
       text: () => describeDiscovery(current),
       exit: 0,
     };
@@ -107,7 +116,8 @@ export function prepareAdoption(command: Command) {
   return {
     report,
     json: { mode, counts, file: baselineFile, written: write, status, comparison },
-    text: (messages: ReadonlyMap<Issue, string>) => describeResult({ mode, current, comparison, messages }),
+    text: (messages: ReadonlyMap<Issue, string>) =>
+      describeResult({ mode, current, comparison, messages }),
     save: write ? () => service.save(current.baseline, previous) : undefined,
     exit: status === "clean" ? 0 : 1,
   };

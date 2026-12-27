@@ -21,7 +21,10 @@ export function collectEvidence({ project, evidence, facts, source, checksLint }
     return source.getPositionOfLineAndCharacter(site.line - 1, site.column - 1);
   }
 
-  function identify(site: Location, { code, subject }: { code: IssueCode; subject: readonly unknown[] }) {
+  function identify(
+    site: Location,
+    { code, subject }: { code: IssueCode; subject: readonly unknown[] },
+  ) {
     evidence.subjects.set(getSubjectKey(site, code), hash("sha256", JSON.stringify(subject)));
   }
 
@@ -58,7 +61,11 @@ export function collectEvidence({ project, evidence, facts, source, checksLint }
     }
 
     const code =
-      site.kind === "type" ? "public_type_alias" : site.kind === "list" ? "public_list" : "public_forward";
+      site.kind === "type"
+        ? "public_type_alias"
+        : site.kind === "list"
+          ? "public_list"
+          : "public_forward";
     identify(site, { code, subject: [site.kind, expression(site)] });
   }
 

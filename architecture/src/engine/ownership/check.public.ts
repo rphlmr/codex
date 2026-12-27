@@ -141,14 +141,22 @@ export function checkImport(
   }
 
   if (resolution === "undeclared") {
-    return { ...site, code: "package_boundary", message: `Declare a package export for ${specifier}.` };
+    return {
+      ...site,
+      code: "package_boundary",
+      message: `Declare a package export for ${specifier}.`,
+    };
   }
 
   if (!to) {
     return null;
   }
 
-  if (from.usage !== "tool" && from.role !== "support" && (to.role === "support" || to.role === "test")) {
+  if (
+    from.usage !== "tool" &&
+    from.role !== "support" &&
+    (to.role === "support" || to.role === "test")
+  ) {
     return {
       ...site,
       code: "test_import",
@@ -174,7 +182,8 @@ export function checkImport(
   }
 
   const entersComposition = to.composition !== null && from.composition !== to.composition;
-  const canWire = from.composition !== null && to.composition === null && from.workspace === to.workspace;
+  const canWire =
+    from.composition !== null && to.composition === null && from.workspace === to.workspace;
   const approved = (entersComposition || canWire) && allowWiring?.(context) === true;
 
   if (entersComposition && !approved) {
@@ -186,9 +195,15 @@ export function checkImport(
   }
 
   // A startup directory may be nested inside the very feature it wires.
-  const requiresEntry = entersComposition || (to.owner !== null && (canWire || from.owner !== to.owner));
+  const requiresEntry =
+    entersComposition || (to.owner !== null && (canWire || from.owner !== to.owner));
 
-  if (requiresEntry && to.role !== "entry" && resolution !== "package_export" && !(canWire && approved)) {
+  if (
+    requiresEntry &&
+    to.role !== "entry" &&
+    resolution !== "package_export" &&
+    !(canWire && approved)
+  ) {
     const owner = to.owner ?? to.composition;
     const guidance = canWire
       ? "Authorize this exact import at the composition root."

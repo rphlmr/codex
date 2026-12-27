@@ -145,7 +145,11 @@ Exit codes: 0 successful, 1 violations or stale baseline, 2 incomplete scan or i
   }
 
   const { inspectPolicy, inspectInventory } = await loadEngine();
-  if (options.format !== undefined && options.format !== "standard" && options.format !== "compact") {
+  if (
+    options.format !== undefined &&
+    options.format !== "standard" &&
+    options.format !== "compact"
+  ) {
     throw new Error("Choose standard or compact for the output format.");
   }
   const key = options.messageKey ?? "displayMessage";
@@ -169,9 +173,12 @@ Exit codes: 0 successful, 1 violations or stale baseline, 2 incomplete scan or i
   const { sources, selected, dependencies, issues, reviews } = report;
   const files = sources.filter((source) => source.role !== "test").length;
   const scope = values.explain || values["trace-imports"] ? new Set(selected) : null;
-  const explained = scope && values.explain ? sources.filter(({ file }) => scope.has(file)) : undefined;
+  const explained =
+    scope && values.explain ? sources.filter(({ file }) => scope.has(file)) : undefined;
   const traced =
-    scope && values["trace-imports"] ? dependencies.filter(({ file }) => scope.has(file)) : undefined;
+    scope && values["trace-imports"]
+      ? dependencies.filter(({ file }) => scope.has(file))
+      : undefined;
   const compact = options.format === "compact";
   const messagePolicy =
     options.messages === undefined &&
@@ -188,12 +195,16 @@ Exit codes: 0 successful, 1 violations or stale baseline, 2 incomplete scan or i
   adoption?.save?.();
 
   if (values.json) {
-    const reviewItems = advice ? reviews.map((item) => ({ ...item, [key]: item.message })) : reviews;
+    const reviewItems = advice
+      ? reviews.map((item) => ({ ...item, [key]: item.message }))
+      : reviews;
     console.log(
       JSON.stringify({
         files,
         imports: dependencies.length,
-        issues: advice ? displayed.map(({ issue, message }) => ({ ...issue, [key]: message })) : issues,
+        issues: advice
+          ? displayed.map(({ issue, message }) => ({ ...issue, [key]: message }))
+          : issues,
         ...(adoption && { adoption: adoption.json }),
         ...(reviews.length || compact ? { reviews: reviewItems } : {}),
         ...(explained ? { sources: explained } : {}),
@@ -208,7 +219,9 @@ Exit codes: 0 successful, 1 violations or stale baseline, 2 incomplete scan or i
     for (const { file, line, column, phase, resolution, specifier, target } of traced ?? []) {
       const location = `${file}:${line}:${column}`;
       const name = JSON.stringify(specifier);
-      console.log(`${location} [${phase}/${resolution}] ${name} -> ${target ?? "(no project file)"}`);
+      console.log(
+        `${location} [${phase}/${resolution}] ${name} -> ${target ?? "(no project file)"}`,
+      );
     }
 
     if (adoption) {
@@ -218,7 +231,9 @@ Exit codes: 0 successful, 1 violations or stale baseline, 2 incomplete scan or i
 
     if (!adoption || values.details) {
       for (const { issue, message } of displayed) {
-        console.log(compact ? `${issue.file}:${issue.line} [issue] ${message}` : formatIssue(issue, message));
+        console.log(
+          compact ? `${issue.file}:${issue.line} [issue] ${message}` : formatIssue(issue, message),
+        );
       }
     }
 

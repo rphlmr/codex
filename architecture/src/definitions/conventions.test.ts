@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
 import { makeProject, makeWorkspace } from "../../test/project/fixture.ts";
-import { defineProject, type ProjectDefinition } from "./project.public.ts";
+import { defineProject } from "./project.public.ts";
 import { defineRules } from "./rules.public.ts";
 import { files } from "./selectors.public.ts";
 
@@ -17,8 +17,8 @@ const load = {
   reason: "Check the selected theme at runtime.",
 } as const;
 
-describe("public re-export conventions", () => {
-  it("uses the resolved path and exported name, independently of other imported names and spelling", () => {
+await describe("public re-export conventions", async () => {
+  await it("uses the resolved path and exported name, independently of other imported names and spelling", () => {
     using app = makeProject({
       "tsconfig.json": JSON.stringify({
         compilerOptions: { paths: { "@paint": ["./src/paint/palette.ts"] } },
@@ -42,11 +42,14 @@ describe("public re-export conventions", () => {
     assert.deepEqual(custom.sources, strict.sources);
     assert.deepEqual(custom.dependencies, strict.dependencies);
     assert.deepEqual(custom.selected, strict.selected);
-    assert.equal(custom.sources.find((source) => source.file === "src/paint/other.ts")?.role, "internal");
+    assert.equal(
+      custom.sources.find((source) => source.file === "src/paint/other.ts")?.role,
+      "internal",
+    );
     assert.deepEqual(custom.reviews, []);
   });
 
-  it("requires a complete list of named runtime bindings from their immediate module", () => {
+  await it("requires a complete list of named runtime bindings from their immediate module", () => {
     const variants = [
       'export { blue } from "./palette.js";',
       'export { red as ink } from "./palette.js";',
@@ -69,7 +72,9 @@ describe("public re-export conventions", () => {
       'export { red } from "external";',
       'export { red } from "./missing.js";',
     ];
-    const entries = Object.fromEntries(variants.map((text, i) => [`src/paint/variant-${i}.public.ts`, text]));
+    const entries = Object.fromEntries(
+      variants.map((text, i) => [`src/paint/variant-${i}.public.ts`, text]),
+    );
     using app = makeProject({ ...entries, [from]: palette, "src/paint/other.ts": palette });
     const strict = app.scan();
     const custom = app.scan({
@@ -80,12 +85,12 @@ describe("public re-export conventions", () => {
 
     assert.deepEqual(custom, strict);
     const forwards = strict.issues.filter(({ code }) => code === "public_forward");
-    assert.deepEqual(forwards.map(({ file }) => file).sort(), Object.keys(entries).sort());
+    assert.deepEqual(forwards.map(({ file }) => file).toSorted(), Object.keys(entries).toSorted());
     assert.equal(strict.issues.filter(({ code }) => code === "unresolved_import").length, 1);
     assert.ok(forwards.every((issue) => !("bindings" in issue) && !("kind" in issue)));
   });
 
-  it("preserves local export lists, independent type alias checks and the old spelling", () => {
+  await it("preserves local export lists, independent type alias checks and the old spelling", () => {
     using app = makeProject({
       [from]: palette,
       [entry]: [
@@ -109,7 +114,7 @@ describe("public re-export conventions", () => {
     );
   });
 
-  it("still checks private edges, named rules and cycles in full and scoped reports", () => {
+  await it("still checks private edges, named rules and cycles in full and scoped reports", () => {
     const other = "src/ink/palette.ts";
     using app = makeProject({
       [entry]: 'export { red } from "../ink/palette.js";',
@@ -148,7 +153,7 @@ describe("public re-export conventions", () => {
     }
   });
 
-  it("cannot authorize test, startup or cross-workspace imports", () => {
+  await it("cannot authorize test, startup or cross-workspace imports", () => {
     const api = "apps/editor/src/view/contract.ts";
     const targets = [
       "apps/editor/src/view/theme.test.ts",
@@ -179,8 +184,8 @@ describe("public re-export conventions", () => {
   });
 });
 
-describe("computed imports", () => {
-  it("reviews an exact file and call kind, keeps literals in the graph and never invents a target", () => {
+await describe("computed imports", async () => {
+  await it("reviews an exact file and call kind, keeps literals in the graph and never invents a target", () => {
     using app = makeProject({
       [load.file]: ['import("./palette.js");', "import(theme);", "require(theme);"].join("\n"),
       [from]: palette,
@@ -190,7 +195,9 @@ describe("computed imports", () => {
     const project = defineProject({ conventions: { reviewDynamicImports: [load] } });
     const result = project.inspect({ root: app.root });
     assert.equal(strict.issues.length, 3);
-    assert.ok(strict.issues.every((issue) => issue.code === "dynamic_import" && !("kind" in issue)));
+    assert.ok(
+      strict.issues.every((issue) => issue.code === "dynamic_import" && !("kind" in issue)),
+    );
     assert.deepEqual(
       result.issues,
       strict.issues.filter((issue) => issue.line !== 2),
@@ -208,12 +215,15 @@ describe("computed imports", () => {
         message: `The target of import() is unknown. Verify it at runtime. ${load.reason}`,
       },
     ]);
-    assert.deepEqual(project.inspect({ root: app.root, scope: [load.file] }).reviews, result.reviews);
+    assert.deepEqual(
+      project.inspect({ root: app.root, scope: [load.file] }).reviews,
+      result.reviews,
+    );
     assert.deepEqual(project.inspect({ root: app.root, scope: [from] }).reviews, []);
     assert.deepEqual(project.inspect({ root: app.root }), result);
   });
 
-  it("blocks every ambiguous call without consuming a permission by source order", () => {
+  await it("blocks every ambiguous call without consuming a permission by source order", () => {
     using app = makeProject({ [load.file]: "import(a); import(b); require(c);" });
     const project = defineProject({
       conventions: { reviewDynamicImports: [load, { ...load, kind: "require" }] },
@@ -241,11 +251,11 @@ describe("computed imports", () => {
   });
 });
 
-describe("convention validation", () => {
-  it("rejects broad controls, partial permissions, duplicate reviews and invalid selectors", () => {
+await describe("convention validation", async () => {
+  await it("rejects broad controls, partial permissions, duplicate reviews and invalid selectors", () => {
     using app = makeProject({ [entry]: 'export { red } from "./palette.js";', [from]: palette });
-    const check = (options: unknown) =>
-      defineProject(options as ProjectDefinition).inspect({ root: app.root });
+    // @ts-expect-error Exercise the JavaScript entry point with unchecked conventions.
+    const check = (options: unknown) => defineProject(options).inspect({ root: app.root });
     const bad = (conventions: unknown) => check({ conventions });
 
     for (const options of [
@@ -273,7 +283,10 @@ describe("convention validation", () => {
       { members: [" "] },
       { member: "red" },
     ]) {
-      assert.throws(() => bad({ allowReexports: [{ ...permission, ...override }] }), /allowReexports/);
+      assert.throws(
+        () => bad({ allowReexports: [{ ...permission, ...override }] }),
+        /allowReexports/,
+      );
     }
 
     for (const override of [
@@ -284,7 +297,10 @@ describe("convention validation", () => {
       { kind: "load" },
       { line: 42 },
     ]) {
-      assert.throws(() => bad({ reviewDynamicImports: [{ ...load, ...override }] }), /reviewDynamicImports/);
+      assert.throws(
+        () => bad({ reviewDynamicImports: [{ ...load, ...override }] }),
+        /reviewDynamicImports/,
+      );
     }
 
     assert.throws(() => bad({ reviewDynamicImports: [load, load] }), /only one review/);

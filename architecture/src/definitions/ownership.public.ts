@@ -27,7 +27,10 @@ const MarkerSchema = z.strictObject({
  * Select every source of an owner with a given marker, or the marker itself.
  * The marker must exist at the owner's root in the full implementation inventory.
  */
-export function markedOwners(implementations: ReadonlySet<string>, input: z.input<typeof MarkerSchema>) {
+export function markedOwners(
+  implementations: ReadonlySet<string>,
+  input: z.input<typeof MarkerSchema>,
+) {
   const { under, marker } = parseDefinition(MarkerSchema, input);
   const inside = underDirectory(under);
 
@@ -137,7 +140,9 @@ function createLayers(
 
     const index = parts.findIndex((part) => layers.includes(part));
 
-    return index < 0 ? null : { owner: path.join(under, ...parts.slice(0, index)), layer: parts[index] };
+    return index < 0
+      ? null
+      : { owner: path.join(under, ...parts.slice(0, index)), layer: parts[index] };
   }
 
   for (const file of implementations) {
@@ -149,7 +154,11 @@ function createLayers(
 
     owners.add(match.owner);
 
-    for (let dir = path.dirname(match.owner); dir.startsWith(`${under}/`); dir = path.dirname(dir)) {
+    for (
+      let dir = path.dirname(match.owner);
+      dir.startsWith(`${under}/`);
+      dir = path.dirname(dir)
+    ) {
       containers.add(dir);
     }
   }
@@ -226,7 +235,10 @@ export function prepareOwnership(input: RootDefinitions) {
     }
 
     const policies = new Map(
-      strategies.map(({ under, bind }) => [under, bind(filesByRoot.get(under) ?? new Set())]),
+      strategies.map(({ under, bind: bindRoot }) => [
+        under,
+        bindRoot(filesByRoot.get(under) ?? new Set()),
+      ]),
     );
 
     function policyFor(file: string) {
@@ -238,8 +250,8 @@ export function prepareOwnership(input: RootDefinitions) {
       return source ? policyFor(source.file)?.layer(source.file) : undefined;
     }
 
-    function inLayer(input: string | readonly string[]): FileSelector {
-      const names = parseDefinition(LayerNamesSchema, input);
+    function inLayer(layersToMatch: string | readonly string[]): FileSelector {
+      const names = parseDefinition(LayerNamesSchema, layersToMatch);
       const selected = new Set(typeof names === "string" ? [names] : names);
       for (const name of selected) {
         if (!layers.has(name)) {

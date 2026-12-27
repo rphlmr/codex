@@ -76,7 +76,9 @@ export function sourceEdit(change: Change): SourceEdit {
       const [from, to] = change.replace;
       const start = source.indexOf(from);
       if (from === to || start < 0 || source.indexOf(from, start + 1) !== -1) {
-        throw new Error(`Expected one unique replacement in ${file}. Update the case if the code changed.`);
+        throw new Error(
+          `Expected one unique replacement in ${file}. Update the case if the code changed.`,
+        );
       }
 
       return source.slice(0, start) + to + source.slice(start + from.length);
@@ -88,12 +90,14 @@ function imports(report: Report, file: string) {
   return report.dependencies.filter((edge) => edge.file === file);
 }
 
+function importKey({ specifier, phase, resolution, target, selections }: Dependency) {
+  return JSON.stringify([specifier, phase, resolution, target, selections]);
+}
+
 /** Compare occurrences so an unrelated edit cannot borrow an existing resolution. */
 function addedImports(before: readonly Dependency[], after: readonly Dependency[]) {
-  const key = ({ specifier, phase, resolution, target, selections }: Dependency) =>
-    JSON.stringify([specifier, phase, resolution, target, selections]);
-  const remaining = Map.groupBy(before, key);
-  return after.filter((edge) => !remaining.get(key(edge))?.pop());
+  const remaining = Map.groupBy(before, importKey);
+  return after.filter((edge) => !remaining.get(importKey(edge))?.pop());
 }
 
 function checkImport(edges: readonly Dependency[], expected: Edge) {
@@ -117,7 +121,10 @@ function checkImport(edges: readonly Dependency[], expected: Edge) {
   return edge.specifier;
 }
 
-function matches(entry: Entry, expected: { file: string; finding: Finding; specifier?: string | undefined }) {
+function matches(
+  entry: Entry,
+  expected: { file: string; finding: Finding; specifier?: string | undefined },
+) {
   const { finding, file, specifier } = expected;
   if (entry.file !== file || entry.code !== finding.code) {
     return false;
@@ -141,7 +148,9 @@ function matches(entry: Entry, expected: { file: string; finding: Finding; speci
 function expectedFinding(finding: Finding, specifier: string | undefined) {
   const rule = "ruleId" in finding ? ` ${finding.ruleId}` : "";
   const edge =
-    "target" in finding ? ` on ${finding.phase} import ${JSON.stringify(specifier)} → ${finding.target}` : "";
+    "target" in finding
+      ? ` on ${finding.phase} import ${JSON.stringify(specifier)} → ${finding.target}`
+      : "";
   return `[${finding.code}${rule}]${edge}`;
 }
 
@@ -160,7 +169,9 @@ function summarize(entries: readonly Entry[]) {
 
 /** A shorter import or a deleted directive can shift an unrelated review. Keep its multiplicity. */
 function reviewSubjects(report: Report) {
-  return report.reviews.map(({ line, column, ...subject }) => JSON.stringify(subject)).sort();
+  return report.reviews
+    .map(({ line: _line, column: _column, ...subject }) => JSON.stringify(subject))
+    .toSorted();
 }
 
 /** Every change starts from the same unmodified checkout. No saved baseline participates. */
@@ -198,7 +209,8 @@ export function checkChange({
 
   if ("reject" in expect) {
     const finding = expect.reject;
-    const specifier = "target" in finding ? checkImport(addedImports(original, edited), finding) : undefined;
+    const specifier =
+      "target" in finding ? checkImport(addedImports(original, edited), finding) : undefined;
     assert.ok(
       added.some((entry) => matches(entry, { file, finding, specifier })),
       `Expected a new ${expectedFinding(finding, specifier)} in ${file}. Added ${summarize(added)}. Check the policy for this file in project.ts.`,
@@ -207,7 +219,8 @@ export function checkChange({
   }
 
   const finding = expect.repair;
-  const specifier = "target" in finding ? checkImport(addedImports(edited, original), finding) : undefined;
+  const specifier =
+    "target" in finding ? checkImport(addedImports(edited, original), finding) : undefined;
   if ("resolvesTo" in expect) {
     checkImport(addedImports(original, edited), expect.resolvesTo);
   }

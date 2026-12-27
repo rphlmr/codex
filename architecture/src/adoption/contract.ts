@@ -1,6 +1,13 @@
 import { z } from "zod";
 
-import type { Dependency, Evidence, Issue, Location, Report, Source } from "../engine/model/contract.ts";
+import type {
+  Dependency,
+  Evidence,
+  Issue,
+  Location,
+  Report,
+  Source,
+} from "../engine/model/contract.ts";
 import { issueCodes } from "../engine/model/contract.ts";
 
 const PathSchema = z.string().min(1);
@@ -20,7 +27,10 @@ const ImportSchema = z
 
 const FindingSchema = z
   .strictObject({
-    code: z.union([CodeSchema.exclude(["file_cycle", "owner_cycle"]), z.literal("generated_import")]),
+    code: z.union([
+      CodeSchema.exclude(["file_cycle", "owner_cycle"]),
+      z.literal("generated_import"),
+    ]),
     file: PathSchema,
     ruleId: z.string().min(1).exactOptional(),
     target: PathSchema.exactOptional(),
@@ -48,7 +58,11 @@ const OwnerCycleSchema = FileCycleSchema.extend({
   via: z.array(PathSchema).readonly().exactOptional(),
 });
 
-const EntrySchema = z.union([FileCycleSchema.readonly(), OwnerCycleSchema.readonly(), FindingSchema]);
+const EntrySchema = z.union([
+  FileCycleSchema.readonly(),
+  OwnerCycleSchema.readonly(),
+  FindingSchema,
+]);
 
 /** One versioned, reviewable multiset. Duplicate entries represent distinct occurrences. */
 export const BaselineSchema = z

@@ -54,7 +54,7 @@ function getLocalSetup() {
   const manifest = { private: true, type: "module", engines, devDependencies };
 
   return {
-    "package.json": JSON.stringify(manifest, null, 2) + "\n",
+    "package.json": `${JSON.stringify(manifest, null, 2)}\n`,
     "package-lock.json": lock,
     ".gitignore": "node_modules/\n",
   };
@@ -67,11 +67,15 @@ function copyArchitecture(project: string, isolate: boolean) {
   const container = lstatSync(tools, { throwIfNoEntry: false });
 
   if (container && !container.isDirectory()) {
-    throw new Error(`Expected a directory at ${tools}. Pick a project with a local tools directory.`);
+    throw new Error(
+      `Expected a directory at ${tools}. Pick a project with a local tools directory.`,
+    );
   }
 
   if (lstatSync(destination, { throwIfNoEntry: false })) {
-    throw new Error(`${destination} already exists. Copy into a temporary project and review the diff.`);
+    throw new Error(
+      `${destination} already exists. Copy into a temporary project and review the diff.`,
+    );
   }
 
   const source = getSources();

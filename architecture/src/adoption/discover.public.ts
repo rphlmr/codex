@@ -7,7 +7,9 @@ import { collectObservations } from "./observations.ts";
 function getAreas(report: Report, sources: ReadonlyMap<string, Source>) {
   const links = Map.groupBy(report.dependencies, (edge) => edge.file);
   const production = report.sources.filter((source) => source.role !== "test");
-  const groups = Map.groupBy(production, ({ workspace, owner }) => JSON.stringify([workspace, owner]));
+  const groups = Map.groupBy(production, ({ workspace, owner }) =>
+    JSON.stringify([workspace, owner]),
+  );
   const areas: Area[] = [];
 
   for (const members of groups.values()) {
@@ -43,7 +45,7 @@ function getAreas(report: Report, sources: ReadonlyMap<string, Source>) {
       files: members.length,
       entries,
       imports,
-      dependencies: [...dependencies].sort(),
+      dependencies: [...dependencies].toSorted(),
     });
   }
 
@@ -91,7 +93,8 @@ function describe({ entry, issue }: Observation, from: Source | undefined) {
     case "generated_import":
       return {
         subject: target ?? file,
-        advice: "This literal points into generated output. Verify the source contract before adopting it.",
+        advice:
+          "This literal points into generated output. Verify the source contract before adopting it.",
       };
     case "public_forward":
     case "public_list":
@@ -108,7 +111,18 @@ function describe({ entry, issue }: Observation, from: Source | undefined) {
         subject: file,
         advice: "Prefer literal imports. Review which module each computed call can load.",
       };
-    default:
+    case "ambiguous_owner":
+    case "composition_import":
+    case "explicit_members":
+    case "lint_disable":
+    case "max_parameters":
+    case "missing_registration":
+    case "policy":
+    case "private_entry":
+    case "restricted_global":
+    case "restricted_import":
+    case "source_path":
+    case "test_import":
       return {
         subject: owner || file,
         advice: issue?.message ?? "Inspect the first occurrence and verify the project rule.",
@@ -149,14 +163,16 @@ function getPriorities(observations: readonly Observation[], sources: ReadonlyMa
         ...("ruleId" in entry && entry.ruleId && { ruleId: entry.ruleId }),
         subject,
         count,
-        files: [...files].sort(),
+        files: [...files].toSorted(),
         example: { file, line, column },
         advice,
       };
     })
-    .sort(
+    .toSorted(
       (a, b) =>
-        b.count - a.count || b.files.length - a.files.length || a.subject.localeCompare(b.subject, "en"),
+        b.count - a.count ||
+        b.files.length - a.files.length ||
+        a.subject.localeCompare(b.subject, "en"),
     );
 }
 
@@ -170,13 +186,19 @@ export function summarizeProject({
 }): Discovery & Required<Pick<Discovery, "decisions">> {
   const selected = new Set(report.selected);
 
-  if (!selected.size || report.sources.some(({ role, file }) => role !== "test" && !selected.has(file))) {
+  if (
+    !selected.size ||
+    report.sources.some(({ role, file }) => role !== "test" && !selected.has(file))
+  ) {
     throw new Error("Cannot record a partial scan. Inspect the whole project.");
   }
 
   const sources = new Map(report.sources.map((source) => [source.file, source]));
   const observations = collectObservations(report, evidence);
-  const baseline = BaselineSchema.parse({ version: 1, entries: observations.map(({ entry }) => entry) });
+  const baseline = BaselineSchema.parse({
+    version: 1,
+    entries: observations.map(({ entry }) => entry),
+  });
 
   return {
     report,

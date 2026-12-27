@@ -8,11 +8,17 @@ import { defineRules, restrictImports } from "./rules.public.ts";
 import { definePaths } from "./selectors.public.ts";
 import { createFixture } from "./testing.public.ts";
 
-describe("projects with a shared inventory", () => {
-  it("uses the current checkout once per scan, with markers and layers outside the scope", () => {
+await describe("projects with a shared inventory", async () => {
+  await it("uses the current checkout once per scan, with markers and layers outside the scope", () => {
     const file = "api/mail/domain/send.ts";
-    const source = { [file]: 'import "driver";\nimport "node:timers";', "scratch/skip.ts": "const =" };
-    using marked = createFixture({ inventory: "git", files: { ...source, "api/mail/job.public.ts": "" } });
+    const source = {
+      [file]: 'import "driver";\nimport "node:timers";',
+      "scratch/skip.ts": "const =",
+    };
+    using marked = createFixture({
+      inventory: "git",
+      files: { ...source, "api/mail/job.public.ts": "" },
+    });
     using plain = createFixture({ inventory: "git", files: source });
     let calls = 0;
     const project = defineProject({
@@ -30,7 +36,11 @@ describe("projects with a shared inventory", () => {
 
         return [
           defineRules("forbid-import", {
-            "domain/no-driver": { from: inLayer("domain"), target: "driver", message: "Inject storage." },
+            "domain/no-driver": {
+              from: inLayer("domain"),
+              target: "driver",
+              message: "Inject storage.",
+            },
             "job/no-clock": { from: job.files, target: "node:timers", message: "Inject time." },
           }),
         ];
@@ -44,14 +54,16 @@ describe("projects with a shared inventory", () => {
       report.issues.map((item) => "ruleId" in item && item.ruleId),
       ["domain/no-driver", "job/no-clock"],
     );
-    assert.equal(report.sources.find((source) => source.file === file)?.owner, "api/mail");
+    assert.equal(report.sources.find((candidate) => candidate.file === file)?.owner, "api/mail");
     assert.equal(project.inspect({ root: plain.root }).issues.length, 1);
     assert.equal(calls, 2);
   });
 
-  it("rejects ambiguous inventories, async groups and missing layers", () => {
+  await it("rejects ambiguous inventories, async groups and missing layers", () => {
     using fixture = createFixture({ inventory: "git", files: { "src/index.ts": "" } });
-    const check = (definition: unknown) => defineProject(definition as never).inspect({ root: fixture.root });
+    const check = (definition: unknown) =>
+      // @ts-expect-error Exercise JavaScript project validation with unchecked input.
+      defineProject(definition).inspect({ root: fixture.root });
     const inventory = { source: "git" };
     assert.throws(() => check({ inventory, files: [] }), /inventory/);
     assert.throws(() => check({ inventory, owner: () => null }), /inventory/);
@@ -73,7 +85,7 @@ describe("projects with a shared inventory", () => {
     );
   });
 
-  it("skips an optional missing registry and checks an existing one even outside the scope", () => {
+  await it("skips an optional missing registry and checks an existing one even outside the scope", () => {
     const entry = "src/jobs/a.public.ts";
     const registry = "src/composition/registry.ts";
     const source = { [entry]: 'import { task } from "jobs";' };
@@ -88,7 +100,9 @@ describe("projects with a shared inventory", () => {
         },
       });
       const project = defineProject({ rules: [tasks] });
-      using app = createFixture({ files: text === undefined ? source : { ...source, [registry]: text } });
+      using app = createFixture({
+        files: text === undefined ? source : { ...source, [registry]: text },
+      });
       return project.inspect({ root: app.root, scope: [entry] }).issues.map((issue) => issue.code);
     };
 
@@ -102,8 +116,8 @@ describe("projects with a shared inventory", () => {
   });
 });
 
-describe("sharing one policy", () => {
-  it("preserves literal paths, local exceptions, runtime selections and group order", () => {
+await describe("sharing one policy", async () => {
+  await it("preserves literal paths, local exceptions, runtime selections and group order", () => {
     const paths = definePaths("ui/[id]", { bridge: "adapters/bridge.ts", view: "view.ts" });
     assert.equal(paths.bridge, "ui/[id]/adapters/bridge.ts");
     assert.ok(Object.isFrozen(paths));
@@ -123,7 +137,8 @@ describe("sharing one policy", () => {
     using app = createFixture({
       files: {
         [paths.bridge]: 'import { send } from "channel";\nimport "driver";',
-        [paths.view]: 'import { send as go } from "channel";\nimport { type send, start } from "channel";',
+        [paths.view]:
+          'import { send as go } from "channel";\nimport { type send, start } from "channel";',
         "ui/id/view.ts": 'import "driver";',
       },
     });
@@ -140,20 +155,22 @@ describe("sharing one policy", () => {
     );
   });
 
-  it("rejects invalid roots, undeclared defaults and attempts to replace inherited fields", () => {
+  await it("rejects invalid roots, undeclared defaults and attempts to replace inherited fields", () => {
     assert.throws(() => definePaths("/abs", { view: "view.ts" }), /relative/);
     assert.throws(() => definePaths("ui", {}), /named path/);
     assert.throws(() => definePaths("ui", { " ": "view.ts" }));
     assert.equal(definePaths("ui", { ["__proto__"]: "view.ts" })["__proto__"], "ui/view.ts");
     assert.throws(() => definePaths("ui", { view: "../view.ts" }), /relative/);
-    assert.throws(() => restrictImports({ under: "ui", members: [] } as never, {}), /members/);
+    // @ts-expect-error Import defaults cannot set members.
+    assert.throws(() => restrictImports({ under: "ui", members: [] }, {}), /members/);
     for (const change of [{ from: () => true }, { phase: "type" }, { kind: "keep-private" }]) {
       assert.throws(
         () =>
           restrictImports(
             { under: "ui" },
             {
-              "ui/send": { target: "send", message: "Use a port.", ...change } as never,
+              // @ts-expect-error Individual rules cannot replace inherited fields.
+              "ui/send": { target: "send", message: "Use a port.", ...change },
             },
           ),
         /ui\/send/,
@@ -171,7 +188,7 @@ describe("sharing one policy", () => {
     );
   });
 
-  it("shares exact files and exact package names without permitting subpaths or lookalikes", () => {
+  await it("shares exact files and exact package names without permitting subpaths or lookalikes", () => {
     const module = definePortableModule({ files: ["src/items.ts"], dependencies: ["shapes"] });
     const { from, target } = module.imports;
 
@@ -183,17 +200,23 @@ describe("sharing one policy", () => {
     assert.ok(target(makeImport({ dependency: { specifier: "src/items.ts" } })));
     assert.ok(
       target(
-        makeImport({ dependency: { specifier: "shapes", target: "src/private.ts", resolution: "source" } }),
+        makeImport({
+          dependency: { specifier: "shapes", target: "src/private.ts", resolution: "source" },
+        }),
       ),
     );
-    assert.ok(!target(makeImport({ dependency: { specifier: "./items.js", target: "src/items.ts" } })));
+    assert.ok(
+      !target(makeImport({ dependency: { specifier: "./items.js", target: "src/items.ts" } })),
+    );
     assert.ok(target(makeImport({ dependency: { specifier: "./missing.js", phase: "type" } })));
     assert.throws(() => definePortableModule({ files: [] }));
-    assert.throws(() => definePortableModule({ files: ["src/items.ts"], dependencies: ["shapes/private"] }));
+    assert.throws(() =>
+      definePortableModule({ files: ["src/items.ts"], dependencies: ["shapes/private"] }),
+    );
     assert.ok(Object.isFrozen(definePortableModule({ files: ["src/items.ts"] }).dependencies));
   });
 
-  it("checks actual alias resolution before trusting a portable package or source name", () => {
+  await it("checks actual alias resolution before trusting a portable package or source name", () => {
     const file = "src/paint/brush.ts";
     const paint = definePortableModule({ files: [file], dependencies: ["palette"] });
     const policy = defineRules("forbid-import", {

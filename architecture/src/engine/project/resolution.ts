@@ -29,7 +29,8 @@ function isLocal(specifier: string, options: RawCompilerOptions): boolean {
 
     return index === -1
       ? specifier === pattern
-      : specifier.startsWith(pattern.slice(0, index)) && specifier.endsWith(pattern.slice(index + 1));
+      : specifier.startsWith(pattern.slice(0, index)) &&
+          specifier.endsWith(pattern.slice(index + 1));
   });
 }
 
@@ -57,7 +58,14 @@ interface Lookup {
 }
 
 function createSourceLookup({ api, project }: Compiler) {
-  return function getImplementation({ resolved, resolver, directory, name, condition, snapshot }: Lookup) {
+  return function getImplementation({
+    resolved,
+    resolver,
+    directory,
+    name,
+    condition,
+    snapshot,
+  }: Lookup) {
     const removed = new Set<string>();
     let result = resolved;
 
@@ -168,7 +176,10 @@ export function createResolver(compiler: Compiler, file: string) {
       return { resolution: "outside", target: canonical };
     }
 
-    return { resolution: source.workspace === workspace ? "source" : "package_export", target: canonical };
+    return {
+      resolution: source.workspace === workspace ? "source" : "package_export",
+      target: canonical,
+    };
   }
 
   return function resolveImport({ literal, mode, phase }: ImportRequest): Destination {

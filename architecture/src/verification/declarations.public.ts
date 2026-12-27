@@ -50,7 +50,7 @@ function discover(root: string, group: z.output<typeof EntrySchema>) {
     throw new Error(`No declaration entries matched ${group.marker}.`);
   }
 
-  return [...new Set(entries)].sort();
+  return [...new Set(entries)].toSorted();
 }
 
 export interface DeclarationLeak {
@@ -91,7 +91,9 @@ export function inspectDeclarations(input: Options): DeclarationLeak[] {
             paths.set(target, [...route, target]);
           }
         } else if (
-          !options.allowPackages.some((name) => specifier === name || specifier.startsWith(`${name}/`))
+          !options.allowPackages.some(
+            (name) => specifier === name || specifier.startsWith(`${name}/`),
+          )
         ) {
           leaks.push({ entry, route, specifier });
         }
@@ -108,7 +110,9 @@ export function testDeclarations(options: Options) {
     const leaks = inspectDeclarations(options);
 
     if (leaks.length) {
-      throw new Error(leaks.map(({ route, specifier }) => [...route, specifier].join(" → ")).join("\n"));
+      throw new Error(
+        leaks.map(({ route, specifier }) => [...route, specifier].join(" → ")).join("\n"),
+      );
     }
   });
 }

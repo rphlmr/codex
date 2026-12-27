@@ -3,13 +3,19 @@ import { existsSync, readdirSync, symlinkSync } from "node:fs";
 import { join } from "node:path";
 import { describe, it } from "node:test";
 
-import { appFile, file, makeCart, privateImport, protectedCommit } from "../../test/adoption/fixture.ts";
+import {
+  appFile,
+  file,
+  makeCart,
+  privateImport,
+  protectedCommit,
+} from "../../test/adoption/fixture.ts";
 import { parseBaseline } from "./compare.public.ts";
 
 const publicImport = 'import "../catalog/contract.js";';
 
-describe("adopting a copied checker", () => {
-  it("should start strict, discover without writing and retire only reviewed fixes", () => {
+await describe("adopting a copied checker", async () => {
+  await it("should start strict, discover without writing and retire only reviewed fixes", () => {
     using app = makeCart();
     const before = app.check(["--json", "--explain"], 1).stdout;
     const discovery = JSON.parse(app.check(["--discover", "--explain", "--json"]).stdout);
@@ -50,8 +56,11 @@ describe("adopting a copied checker", () => {
     assert.doesNotMatch(app.check(["--ratchet"]).stdout, /private_import/);
     assert.match(app.check(["--ratchet", "--details"]).stdout, /private_import/);
 
-    app.write(appFile, privateImport + "\n" + privateImport);
-    assert.match(app.check(["--ratchet"], 1).stdout, /src\/cart\/item.ts:2:\d+ \[new private_import\]/);
+    app.write(appFile, `${privateImport}\n${privateImport}`);
+    assert.match(
+      app.check(["--ratchet"], 1).stdout,
+      /src\/cart\/item.ts:2:\d+ \[new private_import\]/,
+    );
     assert.match(app.check(["--baseline", "prune"], 1).stdout, /1 new/);
     assert.equal(app.read(file), reviewed);
 
@@ -62,14 +71,17 @@ describe("adopting a copied checker", () => {
     assert.equal(pruned.adoption.status, "clean");
     assert.equal(pruned.adoption.written, true);
     assert.deepEqual(parseBaseline(app.read(file)).entries, []);
-    assert.equal(JSON.parse(app.check(["--baseline", "prune", "--json"]).stdout).adoption.written, false);
+    assert.equal(
+      JSON.parse(app.check(["--baseline", "prune", "--json"]).stdout).adoption.written,
+      false,
+    );
     assert.equal(JSON.parse(app.check(["--json"]).stdout).issues.length, 0);
     app.write(appFile, privateImport);
     assert.match(app.check(["--ratchet"], 1).stdout, /0 known, 1 new/);
     assert.ok(!readdirSync(app.root).some((name) => name.startsWith(".architecture-")));
   });
 
-  it("keeps the existing package API while explaining the same debt in strict and adoption modes", () => {
+  await it("keeps the existing package API while explaining the same debt in strict and adoption modes", () => {
     using app = makeCart();
     const manifest = "packages/labels/package.json";
     const main = JSON.stringify({ name: "@studio/labels", main: "./index.ts" });
@@ -108,12 +120,15 @@ describe("adopting a copied checker", () => {
         '  messages: { package_boundary: "Use the catalog entry." } });',
       ].join("\n"),
     );
-    assert.match(app.run({ args: [custom, "--ratchet"], exit: 1 }).stdout, /Use the catalog entry\./);
+    assert.match(
+      app.run({ args: [custom, "--ratchet"], exit: 1 }).stdout,
+      /Use the catalog entry\./,
+    );
     assert.equal(app.read(manifest), main);
     assert.equal(app.read(file), baseline);
   });
 
-  it("should verify a protected commit and refuse an inflated local allowance even if it matches the code", () => {
+  await it("should verify a protected commit and refuse an inflated local allowance even if it matches the code", () => {
     using app = makeCart();
     app.check(["--baseline", "init"]);
     const original = app.read(file);
@@ -129,13 +144,16 @@ describe("adopting a copied checker", () => {
     const blocked = JSON.parse(app.check(["--ratchet", "--base", fixed, "--json"], 1).stdout);
     assert.equal(blocked.adoption.comparison.added.length, 0);
     assert.equal(blocked.adoption.comparison.unapproved.length, 1);
-    assert.match(app.check(["--baseline", "prune", "--base", fixed], 1).stdout, /Unapproved baseline entry/);
+    assert.match(
+      app.check(["--baseline", "prune", "--base", fixed], 1).stdout,
+      /Unapproved baseline entry/,
+    );
     assert.match(app.check(["--ratchet", "--base", "HEAD"], 2).stderr, /full protected commit/);
     assert.match(app.check(["--ratchet", "--base", "a".repeat(40)], 2).stderr, /Cannot read/);
     assert.equal(app.read(file), original);
   });
 
-  it("should use the selected root for both the working file and protected Git path", () => {
+  await it("should use the selected root for both the working file and protected Git path", () => {
     using app = makeCart();
     const directory = "client app";
     const nested = join(directory, file);
@@ -149,7 +167,7 @@ describe("adopting a copied checker", () => {
     assert.match(app.check(["--ratchet"], 2).stderr, /Missing/);
   });
 
-  it("should preserve a concurrent baseline edit during a repair", () => {
+  await it("should preserve a concurrent baseline edit during a repair", () => {
     using app = makeCart();
     app.check(["--baseline", "init"]);
     app.write(appFile, publicImport);
@@ -168,7 +186,7 @@ describe("adopting a copied checker", () => {
     assert.equal(app.read(file), concurrent);
   });
 
-  it("should keep project advice and identify a newly forbidden member in the compact output", () => {
+  await it("should keep project advice and identify a newly forbidden member in the compact output", () => {
     using app = makeCart();
     const command = "tools/architecture/custom.ts";
     app.write(
@@ -196,7 +214,7 @@ describe("adopting a copied checker", () => {
     assert.doesNotMatch(changed.stdout, /readFile/);
   });
 
-  it("should reject incompatible modes, scoped writes, invalid inputs and incomplete checks", () => {
+  await it("should reject incompatible modes, scoped writes, invalid inputs and incomplete checks", () => {
     using app = makeCart();
     for (const args of [
       ["--discover", "src/cart"],
@@ -223,7 +241,7 @@ describe("adopting a copied checker", () => {
     assert.equal(JSON.parse(app.check(["--json"], 1).stdout).adoption, undefined);
   });
 
-  it("should finish validating custom output before publishing any file", () => {
+  await it("should finish validating custom output before publishing any file", () => {
     using app = makeCart();
     const command = "tools/architecture/custom.ts";
     app.write(
@@ -239,7 +257,7 @@ describe("adopting a copied checker", () => {
     assert.equal(existsSync(join(app.root, file)), false);
   });
 
-  it("should refuse to initialize, inspect or replace a linked reference", () => {
+  await it("should refuse to initialize, inspect or replace a linked reference", () => {
     using app = makeCart();
     const other = "reviewed.json";
     const text = '{"version":1,"entries":[]}';

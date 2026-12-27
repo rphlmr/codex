@@ -10,6 +10,15 @@ interface Analysis extends ProjectGraph {
   readonly evidence?: Evidence;
 }
 
+function compareLocations(a: Issue | Review, b: Issue | Review) {
+  return (
+    a.file.localeCompare(b.file, "en") ||
+    a.line - b.line ||
+    a.column - b.column ||
+    a.code.localeCompare(b.code, "en")
+  );
+}
+
 /** Evaluate a complete project snapshot without accessing the filesystem. */
 export function analyze({ sources, modules, selected, conventions, evidence }: Analysis): Report {
   const capture = evidence ? { evidence } : {};
@@ -42,7 +51,12 @@ export function analyze({ sources, modules, selected, conventions, evidence }: A
     }
 
     if (selected.has(file)) {
-      const checked = checkModule({ source: from, facts, conventions: conventions.moduleChecks, ...capture });
+      const checked = checkModule({
+        source: from,
+        facts,
+        conventions: conventions.moduleChecks,
+        ...capture,
+      });
       issues.push(...checked.issues);
       reviews.push(...checked.reviews);
 
@@ -97,20 +111,11 @@ export function analyze({ sources, modules, selected, conventions, evidence }: A
 
   issues.push(...checkCycles(graph));
 
-  function compare(a: Issue | Review, b: Issue | Review) {
-    return (
-      a.file.localeCompare(b.file, "en") ||
-      a.line - b.line ||
-      a.column - b.column ||
-      a.code.localeCompare(b.code, "en")
-    );
-  }
-
   return {
     selected: [...selected],
     sources: [...sources.values()],
     dependencies: [...modules.values()].flatMap((facts) => facts.dependencies),
-    issues: issues.sort(compare),
-    reviews: reviews.sort(compare),
+    issues: issues.toSorted(compareLocations),
+    reviews: reviews.toSorted(compareLocations),
   };
 }

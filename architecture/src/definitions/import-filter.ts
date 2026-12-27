@@ -25,7 +25,7 @@ const PathSchema = z
     only: FileListSchema.exactOptional(),
     contains: TextSchema.exactOptional(),
   })
-  .refine((path) => Object.keys(path).length > 0, "Select a target path.");
+  .refine((filter) => Object.keys(filter).length > 0, "Select a target path.");
 
 const ClauseSchema = z.strictObject({
   from: EndpointSchema.exactOptional(),
@@ -45,7 +45,10 @@ const ClauseSchema = z.strictObject({
 
 const TermSchema = z.union(
   [
-    ClauseSchema.refine((term) => Object.keys(term).length > 0, "Use a nonempty import condition."),
+    ClauseSchema.refine(
+      (condition) => Object.keys(condition).length > 0,
+      "Use a nonempty import condition.",
+    ),
     z.custom<ImportSelector>(isSynchronous, "Use a synchronous import selector."),
   ],
   {
@@ -55,7 +58,8 @@ const TermSchema = z.union(
       }
 
       // Report the misspelt field inside an object, not just its array position.
-      const field = issue.code === "invalid_union" && issue.errors[0]?.find((problem) => problem.path.length);
+      const field =
+        issue.code === "invalid_union" && issue.errors[0]?.find((problem) => problem.path.length);
 
       return field
         ? `Invalid ${z.core.toDotPath(field.path)}. ${field.message}`
@@ -76,7 +80,9 @@ function targetPath({ only, under, contains }: z.output<typeof PathSchema>) {
   const exact = only && new Set(only);
 
   return (value: string) =>
-    (!inside || inside(value)) && (!exact || exact.has(value)) && (!contains || value.includes(contains));
+    (!inside || inside(value)) &&
+    (!exact || exact.has(value)) &&
+    (!contains || value.includes(contains));
 }
 
 function relativeImport(directory: string): ImportSelector {

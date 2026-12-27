@@ -1,9 +1,6 @@
 {
   "private": true,
   "type": "module",
-  "engines": {
-    "node": ">=24.24.0"
-  },
   "scripts": {
     "check": "tsc --noEmit && tsc -p src/tsconfig.json",
     "test": "node --test --test-concurrency=2 \"src/**/*.test.ts\"",
@@ -14,5 +11,8 @@
     "@types/node": "26.6.12",
     "typescript": "7.1.2",
     "zod": "4.6.7"
+  },
+  "engines": {
+    "node": ">=24.24.0"
   }
 }

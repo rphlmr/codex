@@ -4,7 +4,8 @@ import { baselineFile } from "./service.ts";
 
 function describeEntry(entry: Entry) {
   const label = "ruleId" in entry && entry.ruleId ? entry.ruleId : entry.code;
-  const target = "dependency" in entry ? (entry.dependency?.specifier ?? entry.target) : entry.target;
+  const target =
+    "dependency" in entry ? (entry.dependency?.specifier ?? entry.target) : entry.target;
 
   return `[${label}] ${entry.file}${target ? ` → ${target}` : ""}`;
 }
@@ -20,7 +21,9 @@ function describeNew(
 
     const member = binding ? `${binding} → ` : "";
     const origin =
-      binding && "dependency" in entry && entry.dependency ? `${member}${entry.dependency.specifier}  ` : "";
+      binding && "dependency" in entry && entry.dependency
+        ? `${member}${entry.dependency.specifier}  `
+        : "";
 
     return `${location} [new ${issue.code}${rule}] ${origin}${messages.get(issue) ?? issue.message}`;
   }
@@ -40,7 +43,12 @@ function totals({ report }: Discovery) {
 
 function paths(files: readonly string[]) {
   const more = files.length > 2 ? ` (+${files.length - 2} in --json)` : "";
-  return files.slice(0, 2).map((file) => JSON.stringify(file)).join(", ") + more;
+  return (
+    files
+      .slice(0, 2)
+      .map((file) => JSON.stringify(file))
+      .join(", ") + more
+  );
 }
 
 function example(decision: Decision) {
@@ -57,9 +65,9 @@ function example(decision: Decision) {
       return `${JSON.stringify(file)}:${line} [${phase}/${resolution}] ${JSON.stringify(specifier)} → ${JSON.stringify(target)}`;
     }
     case "runtime": {
-      const pairs = decision.groups.slice(0, 6).map(({ clients, servers }) =>
-        `${paths(clients)} and ${paths(servers)}`,
-      );
+      const pairs = decision.groups
+        .slice(0, 6)
+        .map(({ clients, servers }) => `${paths(clients)} and ${paths(servers)}`);
       if (decision.groups.length > pairs.length) {
         pairs.push(`… ${count(decision.groups.length - pairs.length, "more group")} in --json`);
       }
@@ -82,8 +90,12 @@ function example(decision: Decision) {
 export function describeDiscovery(current: Discovery) {
   const { report, priorities, areas } = current;
   const owners = new Set(areas.flatMap(({ owner }) => (owner === null ? [] : [owner])));
-  const workspaces = new Set(areas.flatMap(({ workspace }) => (workspace === null ? [] : [workspace])));
-  const shared = areas.filter(({ owner }) => owner === null).reduce((sum, area) => sum + area.files, 0);
+  const workspaces = new Set(
+    areas.flatMap(({ workspace }) => (workspace === null ? [] : [workspace])),
+  );
+  const shared = areas
+    .filter(({ owner }) => owner === null)
+    .reduce((sum, area) => sum + area.files, 0);
   const lines = [
     `${count(report.selected.length, "file")}, ${count(report.dependencies.length, "import")}, ${count(workspaces.size, "workspace")}, ${count(owners.size, "owner")}.`,
     `${totals(current)} ${count(current.observations.length, "occurrence")} including cyclic imports and individual bindings.`,
@@ -97,7 +109,9 @@ export function describeDiscovery(current: Discovery) {
   }
 
   if (shared) {
-    lines.push(`${count(shared, "file")} without a feature owner. Check which are intentionally shared.`);
+    lines.push(
+      `${count(shared, "file")} without a feature owner. Check which are intentionally shared.`,
+    );
   }
 
   if (current.decisions?.length) {
@@ -132,7 +146,9 @@ export function describeDiscovery(current: Discovery) {
   for (const area of areas.slice(0, 20)) {
     const label = area.owner ?? `Shared in ${area.workspace || "root"}`;
     const [first, ...others] = area.entries;
-    const entry = first ? `${first}${others.length ? ` (+${others.length})` : ""}` : "no public entry";
+    const entry = first
+      ? `${first}${others.length ? ` (+${others.length})` : ""}`
+      : "no public entry";
     lines.push(
       `  ${label}  ${count(area.files, "file")}, ${count(area.dependencies.length, "other owner")} used, ${entry}`,
     );

@@ -238,7 +238,9 @@ export function readExports(input: ExportsInput) {
       continue;
     }
 
-    if (!statement.getModifiers()?.some((modifier) => modifier.kind === ts.SyntaxKind.ExportKeyword)) {
+    if (
+      !statement.getModifiers()?.some((modifier) => modifier.kind === ts.SyntaxKind.ExportKeyword)
+    ) {
       continue;
     }
 

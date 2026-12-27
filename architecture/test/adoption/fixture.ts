@@ -27,14 +27,19 @@ export function protectedCommit(root: string, input: string | { directory: strin
     GIT_COMMITTER_NAME: "Fixture",
     GIT_COMMITTER_EMAIL: "fixture@example.invalid",
   };
-  const git = (args: string[], input = "") =>
-    execFileSync("git", args, { cwd: root, env, input, encoding: "utf8" }).trimEnd();
+  const git = (args: string[], stdin = "") =>
+    execFileSync("git", args, { cwd: root, env, input: stdin, encoding: "utf8" }).trimEnd();
 
   git(["init", "--quiet"]);
-  const blob = git(["hash-object", "-w", "--stdin"], typeof input === "string" ? input : input.text);
+  const blob = git(
+    ["hash-object", "-w", "--stdin"],
+    typeof input === "string" ? input : input.text,
+  );
   const local = git(["mktree"], `100644 blob ${blob}\t${file}\n`);
   const tree =
-    typeof input === "string" ? local : git(["mktree"], `040000 tree ${local}\t${input.directory}\n`);
+    typeof input === "string"
+      ? local
+      : git(["mktree"], `040000 tree ${local}\t${input.directory}\n`);
 
   return git(["commit-tree", tree], "Fixture\n");
 }

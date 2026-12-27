@@ -5,8 +5,8 @@ import type { Rules } from "./contract.ts";
 import { codingPreset, makeProject } from "../../../test/project/fixture.ts";
 import { inspectProject } from "../inspect.public.ts";
 
-describe("optional rules", () => {
-  it("should run only the requested checks and leave the underlying graph alone", () => {
+await describe("optional rules", async () => {
+  await it("should run only the requested checks and leave the underlying graph alone", () => {
     using project = makeProject({
       "src/orders/BadPath.ts": "// eslint-disable-next-line\nfunction makeOrder(a, b, c) {}",
       "src/cart/item.ts": "const load = (a, b, c) => 1;",
@@ -29,10 +29,13 @@ describe("optional rules", () => {
       ],
     );
     assert.deepEqual(project.scan({ rules: { maxParameters: 3 } }).issues, []);
-    assert.deepEqual(project.scan({ rules: { kebabCase: (source) => source.role === "entry" } }).issues, []);
+    assert.deepEqual(
+      project.scan({ rules: { kebabCase: (source) => source.role === "entry" } }).issues,
+      [],
+    );
   });
 
-  it("should accept routing conventions while checking nested folders and file suffixes", () => {
+  await it("should accept routing conventions while checking nested folders and file suffixes", () => {
     using project = makeProject({
       "src/routes/(shop)/[slug]/$id.tsx": "",
       "src/routes/_index.tsx": "",
@@ -48,7 +51,7 @@ describe("optional rules", () => {
     );
   });
 
-  it("should reject invalid options before attempting to open a project", () => {
+  await it("should reject invalid options before attempting to open a project", () => {
     for (const rules of [
       { maxParameters: -1 },
       { maxParameters: 1.5 },
@@ -63,7 +66,7 @@ describe("optional rules", () => {
     }
   });
 
-  it("should reject public entries in private folders even when no file imports them", () => {
+  await it("should reject public entries in private folders even when no file imports them", () => {
     using project = makeProject({
       "src/labels/adapters/db.public.ts": "export const key = 1;",
       "src/labels/adapters/query.ts": "",
@@ -71,7 +74,10 @@ describe("optional rules", () => {
     });
     const rules = {
       privateEntries: [
-        { from: (source) => source.file.includes("/adapters/"), message: "Wire adapters in composition." },
+        {
+          from: (source) => source.file.includes("/adapters/"),
+          message: "Wire adapters in composition.",
+        },
       ],
     } satisfies Rules;
 
@@ -83,8 +89,8 @@ describe("optional rules", () => {
   });
 });
 
-describe("import restrictions", () => {
-  it("should explain one edge once, keep the built-in evidence and preserve additive restrictions", () => {
+await describe("import restrictions", async () => {
+  await it("should explain one edge once, keep the built-in evidence and preserve additive restrictions", () => {
     using project = makeProject({
       "src/cart/total.ts": 'import "../pricing/db.js"; import "../pricing/math.js";',
       "src/pricing/db.ts": "",
@@ -119,7 +125,7 @@ describe("import restrictions", () => {
     assert.equal(issues[2]?.target, "src/pricing/math.ts");
   });
 
-  it("should reject reserved runtime members through aliases, forwarded names and opaque namespaces", () => {
+  await it("should reject reserved runtime members through aliases, forwarded names and opaque namespaces", () => {
     using project = makeProject({
       "src/view/start.ts": [
         'import { send as post } from "transport";',
@@ -136,12 +142,16 @@ describe("import restrictions", () => {
     });
     const runtime = project.scan({
       rules: {
-        imports: [{ target: "transport", members: ["send"], phase: "runtime", message: "Use a port." }],
+        imports: [
+          { target: "transport", members: ["send"], phase: "runtime", message: "Use a port." },
+        ],
       },
     });
     const erased = project.scan({
       rules: {
-        imports: [{ target: "transport", members: ["send"], phase: "type", message: "Share a contract." }],
+        imports: [
+          { target: "transport", members: ["send"], phase: "type", message: "Share a contract." },
+        ],
       },
     });
 
@@ -155,9 +165,10 @@ describe("import restrictions", () => {
     );
   });
 
-  it("should apply project restrictions to approved wiring, external modules and missing files", () => {
+  await it("should apply project restrictions to approved wiring, external modules and missing files", () => {
     using project = makeProject({
-      "src/composition/start.ts": 'import "../search/client.js";\nimport "platform";\nimport "./missing.js";',
+      "src/composition/start.ts":
+        'import "../search/client.js";\nimport "platform";\nimport "./missing.js";',
       "src/search/client.ts": "",
     });
     const { issues } = project.scan({
@@ -185,15 +196,18 @@ describe("import restrictions", () => {
   });
 });
 
-describe("registration", () => {
+await describe("registration", async () => {
   const registry = "src/composition/catalog.ts";
   const entry = "src/notes/plugin.public.ts";
-  const rules = { registries: [{ registry, target: "extensions", members: ["define"] }] } satisfies Rules;
+  const rules = {
+    registries: [{ registry, target: "extensions", members: ["define"] }],
+  } satisfies Rules;
 
-  it("should require one runtime registration per declaring file in either selected direction", () => {
+  await it("should require one runtime registration per declaring file in either selected direction", () => {
     using project = makeProject({
       [registry]: 'import type { Note } from "../notes/plugin.public.js";',
-      [entry]: 'import { define as install } from "extensions";\nimport { define as add } from "extensions";',
+      [entry]:
+        'import { define as install } from "extensions";\nimport { define as add } from "extensions";',
       "src/editor/panel.ts": 'import { type define } from "extensions";',
       "src/notes/style.ts": 'import { style } from "extensions";',
     });
@@ -212,14 +226,16 @@ describe("registration", () => {
     assert.deepEqual(project.scan({ rules }).issues, []);
   });
 
-  it("should report a missing registry and respect the declaring file filter", () => {
+  await it("should report a missing registry and respect the declaring file filter", () => {
     using project = makeProject({ [entry]: 'import * as api from "extensions"; api.define({});' });
     const { issues } = project.scan({ rules });
 
     assert.equal(issues[0]?.code, "missing_registration");
     assert.deepEqual(
       project.scan({
-        rules: { registries: [{ registry, target: "extensions", from: (s) => s.role === "internal" }] },
+        rules: {
+          registries: [{ registry, target: "extensions", from: (s) => s.role === "internal" }],
+        },
       }).issues,
       [],
     );

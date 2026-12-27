@@ -14,7 +14,10 @@ const ExtensionSchema = z.strictObject({
       z.strictObject({ featuresIn: PathsSchema, wireServicesIn: PathsSchema.exactOptional() }),
       z.strictObject({ featuresIn: PathsSchema.exactOptional(), wireServicesIn: PathsSchema }),
     ],
-    { error: "Add at least one non-empty list of literal directories in featuresIn or wireServicesIn." },
+    {
+      error:
+        "Add at least one non-empty list of literal directories in featuresIn or wireServicesIn.",
+    },
   ),
 });
 
@@ -26,7 +29,10 @@ const LayoutSchema = z.strictObject({
   publicEntries: z.union(
     [
       z.enum(["standard", "public-only"]),
-      z.custom<(file: string) => boolean>(isSynchronous, "Use a synchronous public entry selector."),
+      z.custom<(file: string) => boolean>(
+        isSynchronous,
+        "Use a synchronous public entry selector.",
+      ),
     ],
     { error: 'Choose "standard", "public-only" or a synchronous file selector.' },
   ),
@@ -74,7 +80,11 @@ export function prepareLayout(layout: Layout | undefined): Plan {
   const { featuresIn, bind } = prepareOwnership(ownership);
   const inside = production === "all" ? null : underDirectory(production);
   const isPublicFile =
-    publicEntries === "standard" ? isEntry : publicEntries === "public-only" ? isPublicModule : publicEntries;
+    publicEntries === "standard"
+      ? isEntry
+      : publicEntries === "public-only"
+        ? isPublicModule
+        : publicEntries;
 
   return {
     conventions: {

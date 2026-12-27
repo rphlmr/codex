@@ -54,7 +54,7 @@ export interface PrivateEntryRule extends Identified {
 
 /** Optional rules run alongside the core ownership and cycle checks. */
 export interface Rules {
-  readonly kebabCase?: boolean | SourceFilter;
+  readonly kebabCase?: boolean | "strict" | SourceFilter;
   readonly noLintDisable?: boolean;
   /** Set false to disable a preset limit. Zero permits no positional parameters. */
   readonly maxParameters?: number | false;

@@ -236,7 +236,10 @@ export interface CyclicImport extends Location {
 /** Optional facts for whole-project comparisons. These never change the diagnostics. */
 export interface Evidence {
   /** Files on which each source check runs, including files with no violations. */
-  readonly coding?: Record<"kebabCasePaths" | "noLintDisable" | "maxParameters" | "explicitMembers", number>;
+  readonly coding?: Record<
+    "kebabCasePaths" | "noLintDisable" | "maxParameters" | "explicitMembers",
+    number
+  >;
   /** Track comments matching noLintDisable outside its scope without retaining their text. */
   readonly discovery?: { uncheckedLint: number; firstUnchecked: Location | null };
   readonly cycles: CyclicImport[];

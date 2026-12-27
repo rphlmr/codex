@@ -1,0 +1,13 @@
+{
+  "private": true,
+  "scripts": {
+    "format": "cd .. && oxfmt --write",
+    "format:check": "cd .. && oxfmt --check",
+    "lint": "cd .. && oxlint --disable-nested-config --deny-warnings"
+  },
+  "devDependencies": {
+    "oxfmt": "0.76.0",
+    "oxlint": "1.98.0",
+    "oxlint-tsgolint": "7.0.2008"
+  }
+}

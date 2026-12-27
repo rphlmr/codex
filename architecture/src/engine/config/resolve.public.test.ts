@@ -5,13 +5,16 @@ import type { Architecture } from "./contract.ts";
 import { codingPreset, makeProject } from "../../../test/project/fixture.ts";
 import { resolveOptions } from "./resolve.public.ts";
 
-describe("project policy", () => {
-  it("should preserve the flat API, shared objects and the coding preset across scans", () => {
+await describe("project policy", async () => {
+  await it("should preserve the flat API, shared objects and the coding preset across scans", () => {
     using project = makeProject({
       "src/items/BadName.ts": "// eslint-disable-next-line\nexport function save(id, date, tag) {}",
     });
     const base = Object.freeze({ extends: [codingPreset] } satisfies Architecture);
-    const local = { extends: [base], rules: { maxParameters: 3, kebabCase: false } } satisfies Architecture;
+    const local = {
+      extends: [base],
+      rules: { maxParameters: 3, kebabCase: false },
+    } satisfies Architecture;
     const original = project.scan({ rules: codingPreset.rules });
 
     assert.deepEqual(project.scan(base), original);
@@ -26,12 +29,15 @@ describe("project policy", () => {
     );
   });
 
-  it("should apply a shared ancestor only once and keep each independent restriction", () => {
+  await it("should apply a shared ancestor only once and keep each independent restriction", () => {
     using project = makeProject({
       "src/orders/list.ts": 'import "session";',
       "src/orders/save.ts": "export function save(id, name) {}",
     });
-    const base = { rules: { maxParameters: 2 }, restrict: () => "Base policy." } satisfies Architecture;
+    const base = {
+      rules: { maxParameters: 2 },
+      restrict: () => "Base policy.",
+    } satisfies Architecture;
     const left = { extends: [base], rules: { maxParameters: 1 } } satisfies Architecture;
     const right = { extends: [base], restrict: () => "Other policy." } satisfies Architecture;
 
@@ -47,12 +53,13 @@ describe("project policy", () => {
     );
   });
 
-  it("should replace layout choices and wiring permissions without combining grants", () => {
+  await it("should replace layout choices and wiring permissions without combining grants", () => {
     using project = makeProject({
       "app/areas/cart/use.ts": 'import "../orders/service.js";',
       "app/areas/orders/service.ts": "",
       "app/areas/orders/list.ts": "",
-      "app/start/open.ts": 'import "../areas/orders/service.js";\nimport "../areas/orders/list.js";',
+      "app/start/open.ts":
+        'import "../areas/orders/service.js";\nimport "../areas/orders/list.js";',
     });
     const base = {
       featuresIn: ["old/areas"],
@@ -75,7 +82,7 @@ describe("project policy", () => {
     );
   });
 
-  it("inherits each module convention separately and replaces a permission list as a unit", () => {
+  await it("inherits each module convention separately and replaces a permission list as a unit", () => {
     const entry = "src/catalog/read.public.ts";
     const from = "src/catalog/store.ts";
     using project = makeProject({
@@ -119,7 +126,7 @@ describe("project policy", () => {
     );
   });
 
-  it("should report a cycle in extends before opening the project", () => {
+  await it("should report a cycle in extends before opening the project", () => {
     const parents: Architecture[] = [];
     const preset = { extends: parents } satisfies Architecture;
     parents.push({ extends: [preset] });
@@ -130,7 +137,7 @@ describe("project policy", () => {
     );
   });
 
-  it("should reject misspelled keys, invalid paths and run options in any preset, even when shadowed", () => {
+  await it("should reject misspelled keys, invalid paths and run options in any preset, even when shadowed", () => {
     for (const [invalid, detail] of [
       [{ root: "." }, "root"],
       [{ files: ["src/item.ts"] }, "files"],
@@ -151,7 +158,11 @@ describe("project policy", () => {
       [{ rules: { imports: [{ target: async () => false, message: "Invalid." }] } }, "target"],
     ] as const) {
       assert.throws(
-        () => resolveOptions({ extends: [{ extends: [invalid] }, codingPreset], rules: codingPreset.rules }),
+        () =>
+          resolveOptions({
+            extends: [{ extends: [invalid] }, codingPreset],
+            rules: codingPreset.rules,
+          }),
         (error) => {
           assert.ok(error instanceof Error);
           assert.match(error.message, /config\.extends\[0\]\.extends\[0\]/);
@@ -163,8 +174,16 @@ describe("project policy", () => {
     }
   });
 
-  it("should reject non-object policies instead of silently checking with defaults", () => {
-    for (const value of [null, new Date(), new Map(), new Set(), Promise.resolve({}), [], "./base.ts"]) {
+  await it("should reject non-object policies instead of silently checking with defaults", () => {
+    for (const value of [
+      null,
+      new Date(),
+      new Map(),
+      new Set(),
+      Promise.resolve({}),
+      [],
+      "./base.ts",
+    ]) {
       assert.throws(() => resolveOptions(value), /plain configuration object/);
       assert.throws(() => resolveOptions({ extends: [value] }), /plain configuration object/);
       assert.throws(() => resolveOptions({ rules: value }), /plain configuration object/);
@@ -175,7 +194,7 @@ describe("project policy", () => {
     }
   });
 
-  it("should report invalid fields without reevaluating getters or accepting promised paths", () => {
+  await it("should report invalid fields without reevaluating getters or accepting promised paths", () => {
     let reads = 0;
     const rules = {
       get maxParameters() {
@@ -187,10 +206,13 @@ describe("project policy", () => {
 
     assert.throws(() => resolveOptions({ rules }), /config\.rules\.maxParameters/);
     assert.equal(reads, 1);
-    assert.throws(() => resolveOptions({ scope: [Promise.reject(new Error("Async failed"))] }), /scope/);
+    assert.throws(
+      () => resolveOptions({ scope: [Promise.reject(new Error("Async failed"))] }),
+      /scope/,
+    );
   });
 
-  it("should reject incorrect callback results before they can be used as decisions", () => {
+  await it("should reject incorrect callback results before they can be used as decisions", () => {
     const input = {
       isPublicFile: () => Promise.resolve(false),
       owner: () => 1,
@@ -205,15 +227,27 @@ describe("project policy", () => {
     assert.ok(from && dependency);
     const context = { from, to: null, dependency };
 
-    assert.throws(() => policy.isPublicFile?.(from.file), /Invalid return value for callback 'isPublicFile'/);
-    assert.throws(() => policy.owner?.(from.file, null), /Invalid return value for callback 'owner'/);
-    assert.throws(() => policy.allowWiring?.(context), /Invalid return value for callback 'allowWiring'/);
-    assert.throws(() => policy.restrictions[0]?.(context), /Invalid return value for callback 'restrict'/);
+    assert.throws(
+      () => policy.isPublicFile?.(from.file),
+      /Invalid return value for callback 'isPublicFile'/,
+    );
+    assert.throws(
+      () => policy.owner?.(from.file, null),
+      /Invalid return value for callback 'owner'/,
+    );
+    assert.throws(
+      () => policy.allowWiring?.(context),
+      /Invalid return value for callback 'allowWiring'/,
+    );
+    assert.throws(
+      () => policy.restrictions[0]?.(context),
+      /Invalid return value for callback 'restrict'/,
+    );
   });
 });
 
-describe("file overrides", () => {
-  it("should preserve a cycle through a file excluded from an override and outside the report scope", () => {
+await describe("file overrides", async () => {
+  await it("should preserve a cycle through a file excluded from an override and outside the report scope", () => {
     using project = makeProject({
       "src/cart/contract.ts": 'import "../orders/contract.js";',
       "src/orders/contract.ts": 'import "../cart/contract.js"; fetch("/orders");',
@@ -236,14 +270,17 @@ describe("file overrides", () => {
     assert.deepEqual(project.scan(config), project.scan());
   });
 
-  it("should keep inherited globals, put local messages first and honor later matching overrides", () => {
+  await it("should keep inherited globals, put local messages first and honor later matching overrides", () => {
     using project = makeProject({
       "src/cart/read.ts": 'fetch("/prices");\nsetTimeout(done, 10);',
     });
     const base = {
       rules: { globals: [{ names: ["fetch", "setTimeout"], message: "Base rule." }] },
       overrides: [
-        { files: ["src/**"], rules: { globals: [{ names: ["fetch"], message: "Inherited override." }] } },
+        {
+          files: ["src/**"],
+          rules: { globals: [{ names: ["fetch"], message: "Inherited override." }] },
+        },
       ],
     } satisfies Architecture;
 
@@ -251,7 +288,10 @@ describe("file overrides", () => {
       extends: [base],
       rules: { globals: [] },
       overrides: [
-        { files: ["src/cart/**"], rules: { globals: [{ names: ["fetch"], message: "Cart override." }] } },
+        {
+          files: ["src/cart/**"],
+          rules: { globals: [{ names: ["fetch"], message: "Cart override." }] },
+        },
       ],
     });
 
@@ -261,7 +301,7 @@ describe("file overrides", () => {
     );
   });
 
-  it("should collect globals and signatures using the same scoped rules that emit diagnostics", () => {
+  await it("should collect globals and signatures using the same scoped rules that emit diagnostics", () => {
     using project = makeProject({
       "src/orders/workflow.public.ts":
         "const request = globalThis.fetch;\nexport function save(id) { return request(id); }",
@@ -298,14 +338,16 @@ describe("file overrides", () => {
     assert.deepEqual(project.scan({ ...config, scope: ["src/admin"] }).issues, []);
   });
 
-  it("should match incoming imports by their source, preserve the original boundary and keep inherited restrictions", () => {
+  await it("should match incoming imports by their source, preserve the original boundary and keep inherited restrictions", () => {
     using project = makeProject({
       "src/cart/use.ts": 'import "../catalog/service.js";\nimport "../catalog/list.public.js";',
       "src/catalog/service.ts": "",
       "src/catalog/list.public.ts": "",
     });
     const base = {
-      rules: { imports: [{ target: ({ to }) => to?.owner === "src/catalog", message: "Catalog rule." }] },
+      rules: {
+        imports: [{ target: ({ to }) => to?.owner === "src/catalog", message: "Catalog rule." }],
+      },
     } satisfies Architecture;
     const local = {
       extends: [base],
@@ -313,7 +355,9 @@ describe("file overrides", () => {
       overrides: [
         {
           files: ["src/cart/**"],
-          rules: { imports: [{ target: "src/catalog/service.ts", message: "Inject the catalog." }] },
+          rules: {
+            imports: [{ target: "src/catalog/service.ts", message: "Inject the catalog." }],
+          },
         },
       ],
     } satisfies Architecture;
@@ -329,14 +373,17 @@ describe("file overrides", () => {
     assert.match(inherited?.message ?? "", /^Catalog rule/);
   });
 
-  it("should keep every registry and marker across presets and report each registration only once", () => {
+  await it("should keep every registry and marker across presets and report each registration only once", () => {
     using project = makeProject({
-      "src/catalog/load.ts": 'import { define } from "extensions";\nconst api = { [marker]: 1, ...other };',
+      "src/catalog/load.ts":
+        'import { define } from "extensions";\nconst api = { [marker]: 1, ...other };',
       "src/composition/registry.ts": "",
     });
     const base = {
       rules: {
-        registries: [{ target: "extensions", members: ["define"], registry: "src/composition/registry.ts" }],
+        registries: [
+          { target: "extensions", members: ["define"], registry: "src/composition/registry.ts" },
+        ],
         explicitMembers: ["marker"],
       },
     } satisfies Architecture;
@@ -352,10 +399,11 @@ describe("file overrides", () => {
     );
   });
 });
-describe("startup permissions", () => {
-  it("should require exact resolved pairs even in additional assembly directories", () => {
+await describe("startup permissions", async () => {
+  await it("should require exact resolved pairs even in additional assembly directories", () => {
     using app = makeProject({
-      "app/start/main.ts": 'import "../areas/catalog/service.js";\nimport "../areas/catalog/cache.js";',
+      "app/start/main.ts":
+        'import "../areas/catalog/service.js";\nimport "../areas/catalog/cache.js";',
       "app/areas/catalog/service.ts": "",
       "app/areas/catalog/cache.ts": "",
       "src/composition/main.ts": 'import "../../app/areas/catalog/service.js";',
@@ -375,20 +423,22 @@ describe("startup permissions", () => {
     });
 
     assert.deepEqual(
-      report.issues.map(({ file, target }) => [file, target]),
+      report.issues.map(({ file, target: resolved }) => [file, resolved]),
       [
         ["app/start/main.ts", "app/areas/catalog/cache.ts"],
         ["src/cart/add.ts", "app/areas/catalog/service.ts"],
       ],
     );
     assert.equal(
-      app.scan({ ...layout, allowWiring: [{ from: "app/start/main.ts", to: target.replace(".ts", ".js") }] })
-        .issues.length,
+      app.scan({
+        ...layout,
+        allowWiring: [{ from: "app/start/main.ts", to: target.replace(".ts", ".js") }],
+      }).issues.length,
       4,
     );
   });
 
-  it("should require approval when startup code and a private service share the same owner", () => {
+  await it("should require approval when startup code and a private service share the same owner", () => {
     using app = makeProject({
       "app/start/main.ts": [
         'import "../services/database.ts";',
@@ -420,7 +470,7 @@ describe("startup permissions", () => {
     assert.deepEqual(app.scan().issues, []);
   });
 
-  it("should never merge inherited grants with a replacement or bypass a test import", () => {
+  await it("should never merge inherited grants with a replacement or bypass a test import", () => {
     using app = makeProject({
       "src/composition/main.ts": 'import "../orders/service.js";\nimport "../orders/fake.test.js";',
       "src/orders/service.ts": "",
@@ -444,7 +494,7 @@ describe("startup permissions", () => {
     );
   });
 
-  it("should refuse malformed grants before reading the project", () => {
+  await it("should refuse malformed grants before reading the project", () => {
     const from = "src/composition/main.ts";
     const to = "src/catalog/service.ts";
 

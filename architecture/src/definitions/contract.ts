@@ -2,7 +2,11 @@ import { types } from "node:util";
 import { z } from "zod";
 
 import type { ImportContext, Source } from "../engine/model/contract.ts";
-import { handleInvalidPromise, isRecord, isSynchronous } from "../engine/config/validation.public.ts";
+import {
+  handleInvalidPromise,
+  isRecord,
+  isSynchronous,
+} from "../engine/config/validation.public.ts";
 import { getRole, isEntry, isSource } from "../engine/ownership/contract.ts";
 
 /** Test targets participate in resolution but cannot establish production markers or layers. */
@@ -55,14 +59,26 @@ export const SegmentSchema = ProjectPathSchema.refine(
   "Use a single path segment.",
 );
 
-export const DirectoriesSchema = z.union([ProjectPathSchema, z.array(ProjectPathSchema).min(1).readonly()]);
+export const DirectoriesSchema = z.union([
+  ProjectPathSchema,
+  z.array(ProjectPathSchema).min(1).readonly(),
+]);
 export const FileListSchema = z.array(SourceFileSchema).min(1).readonly();
 /** Bare local package names used when constructing an isolated consumer. */
 export const PackageNameSchema = z
   .string()
-  .regex(/^(?:@[a-z0-9][a-z0-9._~-]*\/)?[a-z0-9][a-z0-9._~-]*$/i, "Use a package name without a subpath.")
-  .refine((value) => !value.toLowerCase().split("/").includes("node_modules"), "Use a package name.");
-export const FileSelectorSchema = z.custom<FileSelector>(isSynchronous, "Use a synchronous file selector.");
+  .regex(
+    /^(?:@[a-z0-9][a-z0-9._~-]*\/)?[a-z0-9][a-z0-9._~-]*$/i,
+    "Use a package name without a subpath.",
+  )
+  .refine(
+    (value) => !value.toLowerCase().split("/").includes("node_modules"),
+    "Use a package name.",
+  );
+export const FileSelectorSchema = z.custom<FileSelector>(
+  isSynchronous,
+  "Use a synchronous file selector.",
+);
 export const EndpointSchema = z.union([SourceFileSchema, FileSelectorSchema]);
 
 /** Check the nested result before a truthy value can grant an exception. */

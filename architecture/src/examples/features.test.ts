@@ -17,7 +17,9 @@ testRule(features, {
   id: "orders/no-kiosk-devices",
   valid: [
     { "src/orders/screen.ts": 'window.addEventListener("focus", refresh);' },
-    { "src/orders/screen.ts": "function print(devices: Devices) { devices.kioskPrinter.print(); }" },
+    {
+      "src/orders/screen.ts": "function print(devices: Devices) { devices.kioskPrinter.print(); }",
+    },
   ],
   invalid: [
     {
@@ -72,7 +74,10 @@ testProject(defineProject({ rules: [features] }), {
   valid: [implementation],
   invalid: [
     {
-      files: { ...implementation, "src/orders/adapters/api.public.ts": "export const name = 'orders';" },
+      files: {
+        ...implementation,
+        "src/orders/adapters/api.public.ts": "export const name = 'orders';",
+      },
       at: [
         {
           file: "src/orders/adapters/api.public.ts",

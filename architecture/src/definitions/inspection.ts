@@ -84,7 +84,9 @@ export function inspectInventory({
   const scan = readScan(options);
 
   if ("scope" in scan) {
-    throw new Error("Run discovery and baseline checks on the whole project. Remove the path selection.");
+    throw new Error(
+      "Run discovery and baseline checks on the whole project. Remove the path selection.",
+    );
   }
 
   const coding = { noLintDisable: 0, maxParameters: 0, kebabCasePaths: 0, explicitMembers: 0 };

@@ -198,7 +198,11 @@ function readSelections({
         addMember(item);
       }
     }
-  } else if (ts.isExportDeclaration(node) && node.exportClause && ts.isNamedExports(node.exportClause)) {
+  } else if (
+    ts.isExportDeclaration(node) &&
+    node.exportClause &&
+    ts.isNamedExports(node.exportClause)
+  ) {
     for (const item of node.exportClause.elements) {
       addMember(item);
     }
@@ -282,7 +286,9 @@ export function readModule({ file, source, checker, resolve, syntax }: ModuleInp
 
   for (const { dependency, member } of exports.forwards) {
     if (member.name === null) {
-      const namespace = [...namespaces.values()].find((item) => item.selections === dependency.selections);
+      const namespace = [...namespaces.values()].find(
+        (item) => item.selections === dependency.selections,
+      );
       namespace?.selections.push(member);
     }
   }

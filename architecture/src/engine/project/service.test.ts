@@ -6,8 +6,8 @@ import { describe, it } from "node:test";
 import { makeProject, makeWorkspace } from "../../../test/project/fixture.ts";
 import { createProjectService } from "./service.ts";
 
-describe("createProjectService", () => {
-  it("should reuse a verified path only within one inspection", (context) => {
+await describe("createProjectService", async () => {
+  await it("should reuse a verified path only within one inspection", (context) => {
     using project = makeProject({ "src/catalog/read.ts": "" });
     const realpathSync = context.mock.fn(fileSystem.realpathSync);
     const { readProject } = createProjectService({ fileSystem: { ...fileSystem, realpathSync } });
@@ -30,7 +30,7 @@ describe("createProjectService", () => {
     assert.equal(realpathSync.mock.callCount(), afterDiscovery + 1);
   });
 
-  it("should resolve a changed symlink again and reject it as a canonical inventory entry", () => {
+  await it("should resolve a changed symlink again and reject it as a canonical inventory entry", () => {
     using project = makeProject({ "src/catalog/one.ts": "", "src/catalog/two.ts": "" });
     const { readProject } = createProjectService({ fileSystem });
     const link = join(project.root, "src/catalog/current.ts");
@@ -52,7 +52,7 @@ describe("createProjectService", () => {
     );
   });
 
-  it("should stop discovery and path lookups when the scan is cancelled", () => {
+  await it("should stop discovery and path lookups when the scan is cancelled", () => {
     using project = makeProject({ "src/catalog/read.ts": "" });
     const controller = new AbortController();
     const { readProject } = createProjectService({ fileSystem });
@@ -69,7 +69,7 @@ describe("createProjectService", () => {
     assert.deepEqual(readProject({ root: project.root }).files, input.files);
   });
 
-  it("should reject invalid package data with the path and the failing field", () => {
+  await it("should reject invalid package data with the path and the failing field", () => {
     using project = makeProject({ "package.json": "{", "src/main.ts": "" });
     const { readProject } = createProjectService({ fileSystem });
 
@@ -79,11 +79,14 @@ describe("createProjectService", () => {
   });
 });
 
-describe("project discovery", () => {
-  it("should scan workspace and feature folders named like generated output", () => {
+await describe("project discovery", async () => {
+  await it("should scan workspace and feature folders named like generated output", () => {
     using project = makeProject({
       "package.json": JSON.stringify({ workspaces: ["packages/*"] }),
-      "packages/build/package.json": JSON.stringify({ name: "tooling", exports: "./src/contract.ts" }),
+      "packages/build/package.json": JSON.stringify({
+        name: "tooling",
+        exports: "./src/contract.ts",
+      }),
       "packages/build/src/contract.ts": "export const version = 1;",
       "packages/build/dist/broken.js": "const = ;",
       "features/build/compile.ts": 'import "tooling";',
@@ -103,7 +106,7 @@ describe("project discovery", () => {
     );
   });
 
-  it("should distinguish a type declaration from a missing implementation", () => {
+  await it("should distinguish a type declaration from a missing implementation", () => {
     using project = makeProject({
       "src/lib/empty.d.ts": "export declare const value: number;",
       "src/lib/read.ts": 'import type { value } from "./empty.js";\nimport "./empty.js";',
@@ -117,7 +120,7 @@ describe("project discovery", () => {
     );
   });
 
-  it("should verify the root package's named exports for workspace callers", () => {
+  await it("should verify the root package's named exports for workspace callers", () => {
     using project = makeProject({
       ...makeWorkspace(),
       "package.json": JSON.stringify({
@@ -131,7 +134,10 @@ describe("project discovery", () => {
 
     const { issues, dependencies } = project.scan();
 
-    assert.equal(dependencies.find(({ specifier }) => specifier === "studio")?.resolution, "package_export");
+    assert.equal(
+      dependencies.find(({ specifier }) => specifier === "studio")?.resolution,
+      "package_export",
+    );
     assert.deepEqual(
       issues.map(({ line, code }) => [line, code]),
       [[2, "package_boundary"]],

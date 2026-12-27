@@ -49,39 +49,52 @@ testLayout(defineProject({ layout }), {
     "web/src/clock/time.public.mjs": { owner: "web/src/clock", role: "entry" },
     "web/src/clock/parse.ts": { owner: "web/src/clock" },
     "web-old/areas/search/data.ts": { owner: null, usage: "tool", workspace: null },
-    "services/startup/more/logic/start.ts": { owner: "services/startup", composition: "services/startup" },
+    "services/startup/more/logic/start.ts": {
+      owner: "services/startup",
+      composition: "services/startup",
+    },
   },
 });
 
-testLayout(defineProject({ layout: { ...layout, publicEntries: matches(/\.api\.ts$/), composition: [] } }), {
-  name: "a custom public entry both exposes a file and starts its nested feature",
-  expect: {
-    "web/areas/print/ink/edit.public.ts": { owner: "web/areas/print", role: "internal" },
-    "web/areas/print/ink/types.api.js": { owner: "web/areas/print", role: "internal" },
-    "web/areas/print/queue/add.api.ts": { owner: "web/areas/print/queue", role: "entry" },
-    "web/areas/print/queue/adapter.ts": { owner: "web/areas/print/queue" },
-    "services/startup/main.ts": { owner: "services/startup", composition: null },
+testLayout(
+  defineProject({ layout: { ...layout, publicEntries: matches(/\.api\.ts$/), composition: [] } }),
+  {
+    name: "a custom public entry both exposes a file and starts its nested feature",
+    expect: {
+      "web/areas/print/ink/edit.public.ts": { owner: "web/areas/print", role: "internal" },
+      "web/areas/print/ink/types.api.js": { owner: "web/areas/print", role: "internal" },
+      "web/areas/print/queue/add.api.ts": { owner: "web/areas/print/queue", role: "entry" },
+      "web/areas/print/queue/adapter.ts": { owner: "web/areas/print/queue" },
+      "services/startup/main.ts": { owner: "services/startup", composition: null },
+    },
   },
-});
+);
 
-testLayout(defineProject({ layout: { extend: { featuresIn: ["lib/areas"], wireServicesIn: ["init"] } } }), {
-  name: "an explicit extension retains both starter conventions",
-  expect: {
-    "src/composition/start.ts": { owner: "src/composition", composition: "src/composition" },
-    "src/stock/ids/contract.ts": { owner: "src/stock/ids", role: "entry", workspace: "" },
-    "lib/areas/cart/use.ts": { owner: "lib/areas/cart" },
-    "init/main.ts": { owner: "init", composition: "init" },
+testLayout(
+  defineProject({ layout: { extend: { featuresIn: ["lib/areas"], wireServicesIn: ["init"] } } }),
+  {
+    name: "an explicit extension retains both starter conventions",
+    expect: {
+      "src/composition/start.ts": { owner: "src/composition", composition: "src/composition" },
+      "src/stock/ids/contract.ts": { owner: "src/stock/ids", role: "entry", workspace: "" },
+      "lib/areas/cart/use.ts": { owner: "lib/areas/cart" },
+      "init/main.ts": { owner: "init", composition: "init" },
+    },
   },
-});
+);
 
 const git = defineProject({ layout, inventory: { source: "git", exclude: ["build"] } });
 testLayout(git, {
   name: "Git fixtures inherit discovery and the innermost matching ownership root",
   files: { "build/cache.ts": "const =" },
   expect: {
-    "services/sandbox/mail/nested/logic/message.public.ts": { owner: "services/sandbox/mail/nested/logic" },
+    "services/sandbox/mail/nested/logic/message.public.ts": {
+      owner: "services/sandbox/mail/nested/logic",
+    },
     "services/sandbox/mail/logic/private.ts": { owner: "services/sandbox/mail" },
-    "services/sandbox/jobs/daily/reports/io/x.public.ts": { owner: "services/sandbox/jobs/daily/reports" },
+    "services/sandbox/jobs/daily/reports/io/x.public.ts": {
+      owner: "services/sandbox/jobs/daily/reports",
+    },
     "services/sandbox/jobs/special/dev/export/data/value.ts": {
       owner: "services/sandbox/jobs/special/dev/export",
     },
@@ -100,8 +113,8 @@ testProject(git, {
   ],
 });
 
-describe("inventory and layout", () => {
-  it("uses the same winning policy for ownership and layer checks on every discovery path", () => {
+await describe("inventory and layout", async () => {
+  await it("uses the same winning policy for ownership and layer checks on every discovery path", () => {
     const source = {
       "services/shop/cart/logic/state.ts": "export const total = 0;",
       "services/shop/cart/helpers/item.ts": 'import "measure";',
@@ -118,7 +131,11 @@ describe("inventory and layout", () => {
       layout,
       rules: ({ inLayer, markedOwners }) => [
         defineRules("forbid-import", {
-          "logic/skip": { from: inLayer(["logic", "data"]), target: "measure", message: "Use a port." },
+          "logic/skip": {
+            from: inLayer(["logic", "data"]),
+            target: "measure",
+            message: "Use a port.",
+          },
           "tasks/skip": {
             from: markedOwners({ under: "services", marker: "task.public.ts" }).files,
             target: "measure",
@@ -142,16 +159,19 @@ describe("inventory and layout", () => {
     const fromGit = defineProject({ ...input, inventory: { source: "git" } });
     assert.deepEqual(fromGit.inspect({ root: tracked.root }), all);
 
-    const files = Object.keys(source).map((file) => "./" + file);
+    const files = Object.keys(source).map((file) => `./${file}`);
     const fixed = defineProject({ ...input, files });
     assert.deepEqual(fixed.inspect({ root: plain.root }), all);
 
-    const [item] = project.inspect({ root: plain.root, scope: ["services/shop/cart/helpers"] }).issues;
+    const [item] = project.inspect({
+      root: plain.root,
+      scope: ["services/shop/cart/helpers"],
+    }).issues;
     assert.ok(item && "ruleId" in item);
     assert.equal(item.ruleId, "tasks/skip");
   });
 
-  it("keeps layers of a more specific root out of the parent inventory", () => {
+  await it("keeps layers of a more specific root out of the parent inventory", () => {
     const project = defineProject({
       layout: {
         ...layout,
@@ -159,15 +179,19 @@ describe("inventory and layout", () => {
       },
     });
     const adjacent = "services/music/helpers/cache.ts";
-    using app = createFixture({ files: { [adjacent]: "", "services/music/plugins/a/logic/read.ts": "" } });
+    using app = createFixture({
+      files: { [adjacent]: "", "services/music/plugins/a/logic/read.ts": "" },
+    });
     const report = project.inspect({ root: app.root, scope: [adjacent] });
     assert.equal(report.sources.find((s) => s.file === adjacent)?.owner, "services/music");
   });
 
-  it("does not reuse owners or markers across checkouts", () => {
+  await it("does not reuse owners or markers across checkouts", () => {
     const file = "services/rental/cart/lib/persist.ts";
     const source = { [file]: "" };
-    using nested = createFixture({ files: { ...source, "services/rental/cart/logic/line.ts": "" } });
+    using nested = createFixture({
+      files: { ...source, "services/rental/cart/logic/line.ts": "" },
+    });
     using plain = createFixture({ files: source });
     const project = defineProject({ layout });
     const owner = (root: string) =>
@@ -178,9 +202,8 @@ describe("inventory and layout", () => {
   });
 });
 
-describe("layout validation", () => {
-  it("rejects incompatible, incomplete and ambiguous declarations before discovery", () => {
-    const custom = (value: unknown) => defineProject({ layout: value } as never);
+await describe("layout validation", async () => {
+  await it("rejects incompatible, incomplete and ambiguous declarations before discovery", () => {
     const { production: _production, ...partial } = layout;
     for (const [invalid, reason] of [
       [partial, /production/],
@@ -215,11 +238,12 @@ describe("layout validation", () => {
       [{ extend: { featuresIn: [] } }, /featuresIn/],
       [{ extend: { wireServicesIn: ["*"] } }, /wireServicesIn/],
     ] as const) {
-      assert.throws(() => custom(invalid), reason);
+      // @ts-expect-error Invalid layout combinations must also fail at runtime.
+      assert.throws(() => defineProject({ layout: invalid }), reason);
     }
   });
 
-  it("identifies each former option on static definitions, spreads and factories", () => {
+  await it("identifies each former option on static definitions, spreads and factories", () => {
     for (const key of [
       "featuresIn",
       "ownership",
@@ -229,16 +253,16 @@ describe("layout validation", () => {
       "isTool",
       "isPublicFile",
     ]) {
-      const bad = { [key]: true, layout } as never;
-      assert.throws(() => defineProject(bad), new RegExp(key + ".*layout"));
+      const bad = { [key]: true, layout };
+      assert.throws(() => defineProject(bad), new RegExp(`${key}.*layout`));
       assert.throws(
         () => defineProject(() => bad).inspect({ root: "/unavailable" }),
-        new RegExp(key + ".*layout"),
+        new RegExp(`${key}.*layout`),
       );
     }
   });
 
-  it("points a copied project at the migration instead of scanning with the wrong defaults", () => {
+  await it("points a copied project at the migration instead of scanning with the wrong defaults", () => {
     using app = makeChecker();
     app.configure(
       [

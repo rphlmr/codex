@@ -1,6 +1,12 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdirSync, mkdtempDisposableSync, realpathSync, symlinkSync, writeFileSync } from "node:fs";
+import {
+  mkdirSync,
+  mkdtempDisposableSync,
+  realpathSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { before, describe, it } from "node:test";
@@ -102,7 +108,8 @@ const RuleCasesSchema = ExamplesSchema.extend({
   id: z.string().min(1),
   project: z
     .custom<Project>(
-      (value) => typeof value === "object" && value !== null && Object.hasOwn(value, inspectBoundRule),
+      (value) =>
+        typeof value === "object" && value !== null && Object.hasOwn(value, inspectBoundRule),
       "Pass the original project returned by defineProject, or omit project for an isolated test.",
     )
     .exactOptional(),
@@ -163,7 +170,9 @@ export function createFixture(input: z.input<typeof FixtureSchema>) {
     const directory = realpathSync(fixture.path);
 
     if (inventory === "git") {
-      const env = Object.fromEntries(Object.entries(process.env).filter(([key]) => !key.startsWith("GIT_")));
+      const env = Object.fromEntries(
+        Object.entries(process.env).filter(([key]) => !key.startsWith("GIT_")),
+      );
       execFileSync("git", ["init", "--quiet"], { cwd: directory, env });
     }
 
@@ -272,6 +281,8 @@ const ExpectedSourceSchema = z.strictObject({
   composition: ProjectPathSchema.nullable().exactOptional(),
 });
 
+const sourceFields = ExpectedSourceSchema.keyof().options;
+
 const ExpectedImportSchema = z.strictObject({
   file: SourceFileSchema,
   specifier: z.string(),
@@ -285,12 +296,12 @@ type ExpectedImport = z.output<typeof ExpectedImportSchema>;
 function checkImports(actual: readonly ExpectedImport[], expected: readonly ExpectedImport[]) {
   const key = ({ file, specifier }: ExpectedImport) => JSON.stringify([file, specifier]);
   const observed = Map.groupBy(actual, key);
-  const describe = ({ phase, resolution, target }: ExpectedImport) =>
+  const describeImport = ({ phase, resolution, target }: ExpectedImport) =>
     `${phase}/${resolution} -> ${JSON.stringify(target)}`;
 
   for (const [source, imports] of Map.groupBy(expected, key)) {
-    const found = (observed.get(source) ?? []).map(describe).sort();
-    const required = imports.map(describe).sort();
+    const found = (observed.get(source) ?? []).map(describeImport).toSorted();
+    const required = imports.map(describeImport).toSorted();
 
     assert.deepEqual(
       found,
@@ -323,15 +334,22 @@ export function testLayout<Keys extends string = never>(
 
   void it(name, () => {
     const sources = Object.fromEntries(Object.keys(expect).map((file) => [file, ""]));
-    using fixture = createFixture({ files: { ...sources, ...files }, ...fixtureFor(project, inventory) });
+    using fixture = createFixture({
+      files: { ...sources, ...files },
+      ...fixtureFor(project, inventory),
+    });
     const report = project.inspect({ root: fixture.root });
     const indexed = new Map(report.sources.map((source) => [source.file, source]));
 
     for (const [file, expected] of Object.entries(expect)) {
       const source = indexed.get(file);
-      assert.ok(source, `Missing ${file} from the project inventory. Check exclusions and discovery.`);
+      assert.ok(
+        source,
+        `Missing ${file} from the project inventory. Check exclusions and discovery.`,
+      );
 
-      for (const field of Object.keys(expected) as (keyof typeof expected)[]) {
+      for (const field of sourceFields) {
+        if (!Object.hasOwn(expected, field)) continue;
         assert.equal(
           source[field],
           expected[field],
@@ -363,9 +381,15 @@ function runCases<Finding>({
     throw new Error(`Provide a name, a valid example and an invalid example for "${name}".`);
   }
 
-  function check(files: Files, findings: { issues?: readonly Finding[]; reviews?: readonly ReviewSite[] }) {
+  function check(
+    files: Files,
+    findings: { issues?: readonly Finding[]; reviews?: readonly ReviewSite[] },
+  ) {
     using fixture = createFixture({ files, ...fixtureFor(project, cases.inventory) });
-    const result = project[inspectBoundRule]({ root: fixture.root, scope: cases.scope ?? [] }, { binding });
+    const result = project[inspectBoundRule](
+      { root: fixture.root, scope: cases.scope ?? [] },
+      { binding },
+    );
 
     assert.deepEqual(
       result.reviews.map(({ file, line, code }) => ({ file, line, code })),

@@ -28,7 +28,9 @@ const edge = {
 testLayout(policy, {
   name: "check every resolution of a local alias with real files and a tsconfig",
   files: {
-    "tsconfig.json": JSON.stringify({ compilerOptions: { paths: { "catalog/*": ["./src/catalog/*"] } } }),
+    "tsconfig.json": JSON.stringify({
+      compilerOptions: { paths: { "catalog/*": ["./src/catalog/*"] } },
+    }),
     [edge.file]:
       'import "catalog/service"; import "sdk"; import type { T } from "catalog/service"; import "catalog/service";',
   },
@@ -46,7 +48,10 @@ testRule(orders, {
   valid: [{ "src/storage/database.ts": "", "src/orders/read.ts": "" }],
   invalid: [
     {
-      files: { "src/storage/database.ts": "", "src/orders/read.ts": 'import "../storage/database.js";' },
+      files: {
+        "src/storage/database.ts": "",
+        "src/orders/read.ts": 'import "../storage/database.js";',
+      },
       at: [{ file: "src/orders/read.ts", line: 1, boundary: "private_import" }],
     },
   ],
@@ -70,14 +75,21 @@ testProject(
     invalid: [
       {
         files: { "src/orders/read.ts": 'import "node:fs";' },
-        at: [{ file: "src/orders/read.ts", line: 1, code: "restricted_import", ruleId: "orders/no-disk" }],
+        at: [
+          {
+            file: "src/orders/read.ts",
+            line: 1,
+            code: "restricted_import",
+            ruleId: "orders/no-disk",
+          },
+        ],
       },
     ],
   },
 );
 
-describe("the copied test helper", () => {
-  it("should reject misspelled project bindings and invalid examples before test registration", () => {
+await describe("the copied test helper", async () => {
+  await it("should reject misspelled project bindings and invalid examples before test registration", () => {
     const file = "src/orders/read.ts";
     const cases = {
       id: "orders/no-storage",
@@ -85,16 +97,21 @@ describe("the copied test helper", () => {
       invalid: [{ files: { [file]: 'import "../storage/database.js";' }, at: [{ file, line: 1 }] }],
     } as const;
 
-    assert.throws(() => testRule(orders, { ...cases, projet: policy } as never), /projet/);
-    assert.throws(() => testRule(orders, { ...cases, project: null } as never), /original project/);
-    assert.throws(() => testRule(orders, { ...cases, project: {} } as never), /original project/);
-    assert.throws(() => testRule(orders, { ...cases, project: policy, valid: [] } as never), /valid/);
+    // @ts-expect-error Reject a misspelled project key.
+    assert.throws(() => testRule(orders, { ...cases, projet: policy }), /projet/);
+    // @ts-expect-error A project cannot be null.
+    assert.throws(() => testRule(orders, { ...cases, project: null }), /original project/);
+    // @ts-expect-error A plain object is not a project.
+    assert.throws(() => testRule(orders, { ...cases, project: {} }), /original project/);
+    // @ts-expect-error Valid examples cannot be empty.
+    assert.throws(() => testRule(orders, { ...cases, project: policy, valid: [] }), /valid/);
     assert.throws(
       () =>
         testRule(orders, {
           ...cases,
+          // @ts-expect-error Reject misspelled expectations.
           invalid: [{ files: {}, at: [{ file, line: 1, boundry: "private_import" }] }],
-        } as never),
+        }),
       /boundry/,
     );
     const projectCases = {
@@ -102,24 +119,30 @@ describe("the copied test helper", () => {
       valid: cases.valid,
       invalid: [{ files: {}, at: [{ file, line: 1, code: "private_import" }] }],
     };
-    assert.throws(() => testProject(policy, { ...projectCases, scpoe: [file] } as never), /scpoe/);
+    // @ts-expect-error Reject a misspelled scope key.
+    assert.throws(() => testProject(policy, { ...projectCases, scpoe: [file] }), /scpoe/);
     assert.throws(
       () =>
         testProject(policy, {
           ...projectCases,
+          // @ts-expect-error Review codes must be known diagnostics.
           review: [{ files: {}, at: [{ file, line: 0, code: "typo" }] }],
-        } as never),
+        }),
       /review.*at/,
     );
   });
 
-  it("should fail on external, absent, duplicated or type-only imports when a runtime source was expected", () => {
+  await it("should fail on external, absent, duplicated or type-only imports when a runtime source was expected", () => {
     using app = makeChecker();
     const test = "tools/architecture/resolution.test.ts";
     for (const [source, mapped, reason] of [
       ['import "catalog/service";', false, /runtime\/external/],
       ["", true, /got \[\]/],
-      ['import "catalog/service"; import "catalog/service";', true, /got .*runtime\/source.*runtime\/source/],
+      [
+        'import "catalog/service"; import "catalog/service";',
+        true,
+        /got .*runtime\/source.*runtime\/source/,
+      ],
       ['import type { T } from "catalog/service";', true, /type\/source/],
     ] as const) {
       const fixture = {
@@ -127,7 +150,9 @@ describe("the copied test helper", () => {
         files: {
           [edge.file]: source,
           "tsconfig.json": JSON.stringify({
-            compilerOptions: mapped ? { paths: { "catalog/*": ["./src/catalog/*"] } } : { baseUrl: "src" },
+            compilerOptions: mapped
+              ? { paths: { "catalog/*": ["./src/catalog/*"] } }
+              : { baseUrl: "src" },
           }),
         },
         expect: { [edge.file]: { owner: "src/orders" }, [edge.target]: { owner: "src/catalog" } },
@@ -142,12 +167,15 @@ describe("the copied test helper", () => {
         ].join("\n"),
       );
       const result = app.run({ args: ["--test", test], exit: 1 });
-      assert.match(result.stdout + result.stderr, /Unexpected import .*catalog\/service.*--trace-imports/);
+      assert.match(
+        result.stdout + result.stderr,
+        /Unexpected import .*catalog\/service.*--trace-imports/,
+      );
       assert.match(result.stdout + result.stderr, reason);
     }
   });
 
-  it("fails if a clean example produces a review or an expected review disappears", () => {
+  await it("fails if a clean example produces a review or an expected review disappears", () => {
     using app = makeChecker();
     const test = "tools/architecture/policy.test.ts";
     app.write(
@@ -169,7 +197,7 @@ describe("the copied test helper", () => {
     assert.match(result.stdout, /# pass 1\b/);
   });
 
-  it("fails on a missing or misclassified source even when the fixture has no imports", () => {
+  await it("fails on a missing or misclassified source even when the fixture has no imports", () => {
     using app = makeChecker();
     const test = "tools/architecture/rules/layout.test.ts";
     const file = "src/orders/read.ts";
@@ -192,12 +220,13 @@ describe("the copied test helper", () => {
 
     assert.throws(() => testLayout(policy, { name: "empty", expect: {} }), /at least one/);
     assert.throws(
-      () => testLayout(policy, { name: "typo", expect: { [file]: { owner: null, ownr: "src" } } } as never),
+      // @ts-expect-error Reject a misspelled owner key.
+      () => testLayout(policy, { name: "typo", expect: { [file]: { owner: null, ownr: "src" } } }),
       /ownr/,
     );
   });
 
-  it("fails when an id is shadowed, inactive, bound to another definition or masking a missing file", () => {
+  await it("fails when an id is shadowed, inactive, bound to another definition or masking a missing file", () => {
     using app = makeChecker();
     const test = "tools/architecture/rules/local.test.ts";
     const source = [

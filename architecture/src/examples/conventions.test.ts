@@ -11,7 +11,8 @@ testProject(project, {
     {
       ...palette,
       [brush]: 'export { mix } from "./palette.js";',
-      "src/paint/pen.public.ts": 'import { mix, reset } from "./palette.js"; reset(); export { mix };',
+      "src/paint/pen.public.ts":
+        'import { mix, reset } from "./palette.js"; reset(); export { mix };',
       [preview]: 'import("./palette.js");',
     },
   ],

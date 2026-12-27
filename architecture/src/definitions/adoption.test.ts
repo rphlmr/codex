@@ -35,8 +35,8 @@ function checkout(root: string, project: Project) {
   };
 }
 
-describe("checking a policy against the checkout", () => {
-  it("uses the real Git inventory and compiler options without changing a file or reading a baseline", () => {
+await describe("checking a policy against the checkout", async () => {
+  await it("uses the real Git inventory and compiler options without changing a file or reading a baseline", () => {
     const config = JSON.stringify({ compilerOptions: { paths: { "shop/*": ["./src/shop/*"] } } });
     using app = createFixture({
       inventory: "git",
@@ -58,15 +58,19 @@ describe("checking a policy against the checkout", () => {
     assert.equal(readFileSync(join(app.root, client), "utf8"), "");
     assert.equal(readFileSync(join(app.root, "architecture.baseline.json"), "utf8"), "invalid");
     assert.deepEqual(project.inspect({ root: app.root }).issues, []);
-    assert.throws(() => project.inspect({ root: app.root, edit: sourceEdit(change) } as never), /edit/);
+    // @ts-expect-error Inspection never accepts a source edit.
+    assert.throws(() => project.inspect({ root: app.root, edit: sourceEdit(change) }), /edit/);
   });
 
-  it("requires a fresh local edge with the requested phase, target and rule", () => {
+  await it("requires a fresh local edge with the requested phase, target and rule", () => {
     using app = makeProject({ ...files, [client]: serverImport });
     const probe = checkout(app.root, defineProject({ rules: [runtime] }));
     probe(banned);
     assert.throws(() => probe({ ...banned, append: "export {};" }), /Found none/);
-    assert.throws(() => probe({ ...banned, append: 'import "bad-alias/load.server";' }), /external/);
+    assert.throws(
+      () => probe({ ...banned, append: 'import "bad-alias/load.server";' }),
+      /external/,
+    );
     assert.throws(() => probe({ ...banned, append: 'import "./view.js";' }), /view\.js/);
     assert.throws(
       () => probe({ ...banned, append: 'import type { Order } from "./load.server.js";' }),
@@ -91,7 +95,7 @@ describe("checking a policy against the checkout", () => {
     );
   });
 
-  it("fails when a rule is absent or masks a private import", () => {
+  await it("fails when a rule is absent or masks a private import", () => {
     const target = "src/catalog/load.server.ts";
     using app = makeProject({ ...files, [target]: "" });
     const open = checkout(app.root, defineProject({}));
@@ -108,7 +112,7 @@ describe("checking a policy against the checkout", () => {
     );
   });
 
-  it("rejects a repair that trades two cycle edges for one private import", () => {
+  await it("rejects a repair that trades two cycle edges for one private import", () => {
     const file = "src/shop/view.ts";
     const barrel = "src/shop/index.ts";
     const from = 'import "./index.js";';
@@ -127,7 +131,7 @@ describe("checking a policy against the checkout", () => {
     );
   });
 
-  it("requires the specific edge to retire, a real replacement and no new manual review", () => {
+  await it("requires the specific edge to retire, a real replacement and no new manual review", () => {
     const file = "src/shop/card.ts";
     const barrel = "src/shop/index.ts";
     const from = 'import "./index.js";';
@@ -138,27 +142,38 @@ describe("checking a policy against the checkout", () => {
     using app = makeProject({ ...files, [file]: from, [barrel]: 'import "./card.js";' });
     const probe = checkout(app.root, defineProject({}));
     assert.equal(probe(change).baseline.entries.length, 0);
-    assert.throws(() => probe({ ...change, replace: [from, 'import "unknown/format";'] }), /external/);
+    assert.throws(
+      () => probe({ ...change, replace: [from, 'import "unknown/format";'] }),
+      /external/,
+    );
     assert.throws(() => probe({ ...change, replace: [from, ""] }), /Found none/);
     assert.throws(
-      () => probe({ ...change, expect: { repair: { ...repair, code: "owner_cycle" }, resolvesTo } }),
+      () =>
+        probe({ ...change, expect: { repair: { ...repair, code: "owner_cycle" }, resolvesTo } }),
       /Expected to retire/,
     );
     assert.throws(() => probe({ ...change, expect: { allow: resolvesTo } }), /Retired.*file_cycle/);
     const reviewed = checkout(
       app.root,
       defineProject({
-        conventions: { reviewDynamicImports: [{ file, kind: "import", reason: "Verify the bundle." }] },
+        conventions: {
+          reviewDynamicImports: [{ file, kind: "import", reason: "Verify the bundle." }],
+        },
       }),
     );
-    assert.throws(() => reviewed({ ...change, replace: [from, to + " import(path);"] }), /manual reviews/);
+    assert.throws(
+      () => reviewed({ ...change, replace: [from, `${to} import(path);`] }),
+      /manual reviews/,
+    );
   });
 
-  it("preserves unrelated reviews even when deleting a directive moves them up a line", () => {
+  await it("preserves unrelated reviews even when deleting a directive moves them up a line", () => {
     using app = makeProject({ [client]: `${directive}\nvoid import(path);` });
     const project = defineProject({
       coding: { noLintDisable: true },
-      conventions: { reviewDynamicImports: [{ file: client, kind: "import", reason: "Check the bundle." }] },
+      conventions: {
+        reviewDynamicImports: [{ file: client, kind: "import", reason: "Check the bundle." }],
+      },
     });
     const probe = checkout(app.root, project);
     const fixed = probe({
@@ -170,7 +185,7 @@ describe("checking a policy against the checkout", () => {
     assert.equal(fixed.baseline.entries.length, 0);
   });
 
-  it("distinguishes source checks and local boundaries by their diagnostic and rule", () => {
+  await it("distinguishes source checks and local boundaries by their diagnostic and rule", () => {
     using app = makeProject({
       [client]: "",
       "src/shop/contract.ts": "",
@@ -189,12 +204,12 @@ describe("checking a policy against the checkout", () => {
     });
     const probe = checkout(app.root, project);
 
-    for (const [append, reject] of [
+    for (const [append, diagnostic] of [
       ["function save(a, b, c) {}", { code: "max_parameters" }],
       ["console.warn(123);", { code: "restricted_global", ruleId: "shop/no-log" }],
       ["const group = { [marker]: 1, InvalidKey: 123 };", { code: "explicit_members" }],
     ] as const) {
-      probe({ file: client, append, expect: { reject } });
+      probe({ file: client, append, expect: { reject: diagnostic } });
     }
 
     for (const [path, code] of [
@@ -211,11 +226,15 @@ describe("checking a policy against the checkout", () => {
     }
   });
 
-  it("uses the installed workspace export and rejects a direct path into the same package", () => {
+  await it("uses the installed workspace export and rejects a direct path into the same package", () => {
     const file = "apps/editor/src/font/use.ts";
     using app = makeProject({ ...makeWorkspace(), [file]: "" });
     mkdirSync(join(app.root, "node_modules/@studio"), { recursive: true });
-    symlinkSync(join(app.root, "packages/labels"), join(app.root, "node_modules/@studio/labels"), "junction");
+    symlinkSync(
+      join(app.root, "packages/labels"),
+      join(app.root, "node_modules/@studio/labels"),
+      "junction",
+    );
     const probe = checkout(app.root, defineProject({}));
     const allowed = probe({
       file,
@@ -227,28 +246,38 @@ describe("checking a policy against the checkout", () => {
       file,
       append: 'import "../../../../packages/labels/src/labels/local.js";',
       expect: {
-        reject: { code: "package_boundary", target: "packages/labels/src/labels/local.ts", phase: "runtime" },
+        reject: {
+          code: "package_boundary",
+          target: "packages/labels/src/labels/local.ts",
+          phase: "runtime",
+        },
       },
     });
   });
 
-  it("counts duplicate and changed comments, and ignores old debt and strings", () => {
+  await it("counts duplicate and changed comments, and ignores old debt and strings", () => {
     using app = makeProject({ ...files, [client]: directive });
     const probe = checkout(app.root, defineProject({ coding: { noLintDisable: true } }));
     const duplicate = { file: client, append: directive, expect: lint };
     assert.equal(probe(duplicate).baseline.entries.length, 2);
     assert.equal(
-      probe({ file: client, replace: [directive, "// oxlint-disable"], expect: lint }).baseline.entries
-        .length,
+      probe({ file: client, replace: [directive, "// oxlint-disable"], expect: lint }).baseline
+        .entries.length,
       1,
     );
     probe({ file: client, replace: [directive, ""], expect: { repair: { code: "lint_disable" } } });
-    assert.throws(() => probe({ ...duplicate, append: `const text = "${directive}";` }), /Added none/);
-    assert.throws(() => checkout(app.root, defineProject({}))(duplicate), /lint_disable.*Added none/);
+    assert.throws(
+      () => probe({ ...duplicate, append: `const text = "${directive}";` }),
+      /Added none/,
+    );
+    assert.throws(
+      () => checkout(app.root, defineProject({}))(duplicate),
+      /lint_disable.*Added none/,
+    );
     assert.throws(() => probe({ ...duplicate, append: "const =" }), /TS\d+/);
   });
 
-  it("rejects missing and ambiguous edits, tests, and files outside the declared inventory", () => {
+  await it("rejects missing and ambiguous edits, tests, and files outside the declared inventory", () => {
     const test = "src/shop/view.test.ts";
     using app = makeProject({ ...files, [client]: "// aaa", [test]: "" });
     const probe = checkout(app.root, defineProject({ files: [client, server, test] }));
@@ -262,14 +291,20 @@ describe("checking a policy against the checkout", () => {
     ] as const) {
       assert.throws(() => probe({ file: client, replace, expect: lint }), /unique replacement/);
     }
-    assert.equal(sourceEdit({ file: client, replace: ["aaa", "$&"], expect: lint }).apply("// aaa"), "// $&");
+    assert.equal(
+      sourceEdit({ file: client, replace: ["aaa", "$&"], expect: lint }).apply("// aaa"),
+      "// $&",
+    );
   });
 
-  it("rejects an empty app list, malformed expectations and unknown fields before running", () => {
+  await it("rejects an empty app list, malformed expectations and unknown fields before running", () => {
     const project = defineProject({});
     const name = "checkout";
     assert.throws(() => testAdoption(project, { name, cases: [] }), /at least one adoption case/);
-    assert.throws(() => testAdoption({ ...project }, { name, cases: [banned] }), /original project/);
+    assert.throws(
+      () => testAdoption({ ...project }, { name, cases: [banned] }),
+      /original project/,
+    );
     for (const change of [
       { ...banned, file: "../app.ts" },
       { ...banned, file: "/app.ts" },
@@ -281,7 +316,8 @@ describe("checking a policy against the checkout", () => {
       { ...banned, expect: { reject, allow: runtimeEdge } },
       { ...banned, expect: { repair: { code: "lint_disable" } } },
     ]) {
-      assert.throws(() => testAdoption(project, { name, cases: [change] } as never), /cases/);
+      // @ts-expect-error Malformed adoption cases must also fail at runtime.
+      assert.throws(() => testAdoption(project, { name, cases: [change] }), /cases/);
     }
   });
 });

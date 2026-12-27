@@ -6,7 +6,7 @@ import { makeProject } from "../../test/project/fixture.ts";
 import { inspectBoundRule, inspectInventory } from "./inspection.ts";
 import { defineProject } from "./project.public.ts";
 
-it("requests extra evidence only for discovery and keeps comparison inputs identical", () => {
+await it("requests extra evidence only for discovery and keeps comparison inputs identical", () => {
   using app = makeProject({
     "src/cart/item.ts": '// eslint-disable-next-line\nimport "../catalog/query.js";',
     "src/catalog/query.ts": "",

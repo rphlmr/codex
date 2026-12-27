@@ -14,7 +14,11 @@ export function isRecord(value: unknown): value is Record<string, unknown> {
 
 /** Do not run async functions, iterators or generators as synchronous policies. */
 export function isSynchronous(value: unknown): value is (...args: unknown[]) => unknown {
-  return typeof value === "function" && !types.isAsyncFunction(value) && !types.isGeneratorFunction(value);
+  return (
+    typeof value === "function" &&
+    !types.isAsyncFunction(value) &&
+    !types.isGeneratorFunction(value)
+  );
 }
 
 /** A rejected configuration value must not overwrite the CLI's synchronous failure exit code. */
@@ -64,7 +68,10 @@ export function handleInvalidFields(input: unknown, error: z.ZodError) {
 }
 
 /** Validate a definition at the point where it enters the checker. */
-export function parseDefinition<Schema extends z.ZodType>(schema: Schema, input: unknown): z.output<Schema> {
+export function parseDefinition<Schema extends z.ZodType>(
+  schema: Schema,
+  input: unknown,
+): z.output<Schema> {
   const result = schema.safeParse(input);
 
   if (!result.success) {

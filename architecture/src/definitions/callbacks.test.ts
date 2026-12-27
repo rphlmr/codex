@@ -5,8 +5,8 @@ import { makeProject } from "../../test/project/fixture.ts";
 import { defineProject } from "./project.public.ts";
 import { defineRules } from "./rules.public.ts";
 
-describe("policy callback inputs", () => {
-  it("should not let a project factory change the checkout or change the scan options", () => {
+await describe("policy callback inputs", async () => {
+  await it("should not let a project factory change the checkout or change the scan options", () => {
     using app = makeProject({
       "src/orders/use.ts": 'import "../catalog/store.ts";',
       "src/catalog/store.ts": "export {};",
@@ -32,7 +32,7 @@ describe("policy callback inputs", () => {
     assert.throws(() => invalid.discover({ root: app.root }), /read only.*root/);
   });
 
-  it("should stop a predicate that changes ownership before another import is checked", () => {
+  await it("should stop a predicate that changes ownership before another import is checked", () => {
     using app = makeProject({
       "src/orders/use.ts": 'import "../catalog/api.public.ts";\nimport "../catalog/store.ts";',
       "src/catalog/api.public.ts": "export {};",
@@ -55,7 +55,10 @@ describe("policy callback inputs", () => {
     });
 
     for (const scan of [project.inspect, project.discover]) {
-      assert.throws(() => scan({ root: app.root }), /orders\/no-foreign-store.*failed in from.*owner/);
+      assert.throws(
+        () => scan({ root: app.root }),
+        /orders\/no-foreign-store.*failed in from.*owner/,
+      );
     }
     const clean = defineProject({}).inspect({ root: app.root });
     assert.deepEqual(
@@ -64,7 +67,7 @@ describe("policy callback inputs", () => {
     );
   });
 
-  it("should make nested selections and source and import facts immutable across callbacks", () => {
+  await it("should make nested selections and source and import facts immutable across callbacks", () => {
     using app = makeProject({
       "src/orders/use.ts": 'import { read } from "../catalog/store.ts";',
       "src/catalog/store.ts": "export const read = 1;",

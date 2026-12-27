@@ -3,11 +3,19 @@
 Use Node.js 24.24+ and run these commands from this directory.
 
 ```sh
-npm ci
+npm ci --ignore-scripts
+npm ci --prefix quality --ignore-scripts
+npm --prefix quality run format:check
+npm --prefix quality run lint
 npm run verify
 ```
 
-Verification typechecks the development tree and the copy separately.
+CI runs the same commands on Node.js 24 and 26. Oxfmt checks formatting and
+type-aware Oxlint fails on any warning. The separate `quality` lockfile keeps
+these tools out of both installation modes. Use `npm --prefix quality run format`
+to apply formatting locally.
+
+`npm run verify` typechecks the development tree and the copy separately.
 `npm test` covers the public API, examples, engine and CLI. `npm run test:copy` creates a
 temporary ESM project outside the checkout, installs development tools
 using the pinned lockfile and runs [the real copy command](copy.ts).

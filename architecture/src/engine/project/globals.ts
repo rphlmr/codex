@@ -19,7 +19,10 @@ function readPath(expression: ts.Expression): { root: ts.Identifier; parts: stri
   while (!ts.isIdentifier(node)) {
     if (ts.isPropertyAccessExpression(node)) {
       parts.push(node.name.text);
-    } else if (ts.isElementAccessExpression(node) && ts.isStringLiteralLikeNode(node.argumentExpression)) {
+    } else if (
+      ts.isElementAccessExpression(node) &&
+      ts.isStringLiteralLikeNode(node.argumentExpression)
+    ) {
       parts.push(node.argumentExpression.text);
     } else if (
       !ts.isAsExpression(node) &&
@@ -34,7 +37,7 @@ function readPath(expression: ts.Expression): { root: ts.Identifier; parts: stri
     node = node.expression;
   }
 
-  return { root: node, parts: parts.reverse() };
+  return { root: node, parts: parts.toReversed() };
 }
 
 function isValueUse(node: ts.Identifier) {
@@ -99,7 +102,8 @@ function getBindingPath(element: ts.BindingElement) {
     node = node.parent.parent;
   }
 
-  const path = ts.isVariableDeclaration(node) && node.initializer ? readPath(node.initializer) : null;
+  const path =
+    ts.isVariableDeclaration(node) && node.initializer ? readPath(node.initializer) : null;
 
   return path ? { root: path.root, parts: [...path.parts, ...parts] } : null;
 }

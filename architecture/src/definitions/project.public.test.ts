@@ -6,8 +6,8 @@ import { defineProject } from "./project.public.ts";
 import { defineRules } from "./rules.public.ts";
 import { files, moduleRef } from "./selectors.public.ts";
 
-describe("named decisions", () => {
-  it("keeps the first id, original member, phase and underlying boundary on incoming edges", () => {
+await describe("named decisions", async () => {
+  await it("keeps the first id, original member, phase and underlying boundary on incoming edges", () => {
     using app = makeProject({
       "src/orders/use.ts": [
         'import { read as load } from "../catalog/store.js";',
@@ -57,8 +57,11 @@ describe("named decisions", () => {
     assert.deepEqual(matched.boundary, first.boundary);
   });
 
-  it("calls a factory once per scan with the selected root, before narrowing the report", () => {
-    using one = makeProject({ "app/features/a/list.ts": "fetch('/')", "app/features/b/list.ts": "" });
+  await it("calls a factory once per scan with the selected root, before narrowing the report", () => {
+    using one = makeProject({
+      "app/features/a/list.ts": "fetch('/')",
+      "app/features/b/list.ts": "",
+    });
     using two = makeProject({ "app/features/c/list.ts": "fetch('/')" });
     const visited: string[] = [];
     const project = defineProject(({ root }) => {
@@ -90,7 +93,7 @@ describe("named decisions", () => {
     assert.deepEqual(visited, [one.root, two.root]);
   });
 
-  it("rejects duplicate ids across topics and names malformed decisions before scanning", () => {
+  await it("rejects duplicate ids across topics and names malformed decisions before scanning", () => {
     const group = defineRules({
       "cart/no-fs": { kind: "forbid-import", target: "node:fs", message: "Use storage." },
     });
@@ -111,10 +114,13 @@ describe("named decisions", () => {
       () => defineProject({ rules: [group, conflict] }).inspect(options),
       /Duplicate rule "cart\/no-fs"/,
     );
-    assert.throws(() => defineProject({ rules: [badRegistry] }).inspect(options), /cart\/register.*registry/);
+    assert.throws(
+      () => defineProject({ rules: [badRegistry] }).inspect(options),
+      /cart\/register.*registry/,
+    );
   });
 
-  it("rejects misspelled fields from widened values, including an attempt to replace the rule id", () => {
+  await it("rejects misspelled fields from widened values, including an attempt to replace the rule id", () => {
     const wrong = {
       kind: "forbid-import",
       target: "kit",
@@ -139,7 +145,36 @@ describe("named decisions", () => {
     );
   });
 
-  it("checks coding and registration on the selected registry without losing the source", () => {
+  await it("can require kebab-case even where a router would accept special names", () => {
+    using app = makeProject({
+      "src/[slug]/view.ts": "",
+      "src/scripts/_index.ts": "",
+      "src/scripts/load-page.public.ts": "",
+    });
+    const root = app.root;
+    const routing = defineProject({ coding: { kebabCasePaths: true } });
+    const strict = defineProject({ coding: { kebabCasePaths: "strict" } });
+
+    assert.deepEqual(routing.inspect({ root }).issues, []);
+    assert.deepEqual(
+      strict.inspect({ root }).issues.map(({ code, file }) => [code, file]),
+      [
+        ["source_path", "src/[slug]/view.ts"],
+        ["source_path", "src/scripts/_index.ts"],
+      ],
+    );
+    assert.deepEqual(
+      strict.inspect({ root, scope: ["src/scripts"] }).issues.map(({ file }) => file),
+      ["src/scripts/_index.ts"],
+    );
+    assert.throws(
+      // @ts-expect-error Unknown naming modes must also fail at runtime.
+      () => defineProject({ coding: { kebabCasePaths: "strcit" } }).inspect({ root }),
+      /kebabCase/,
+    );
+  });
+
+  await it("checks coding and registration on the selected registry without losing the source", () => {
     using app = makeProject({
       "src/cart/create.public.ts": 'import { define } from "extensions";',
       "src/tools/BadRegistry.ts": 'import type { create } from "../cart/create.public.js";',

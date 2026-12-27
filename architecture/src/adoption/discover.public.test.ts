@@ -7,8 +7,8 @@ import { compareBaseline, formatBaseline } from "./compare.public.ts";
 
 const project = defineProject({});
 
-describe("whole-project discovery", () => {
-  it("should explain the observed layout and recurring imports without inferring access", () => {
+await describe("whole-project discovery", async () => {
+  await it("should explain the observed layout and recurring imports without inferring access", () => {
     let calls = 0;
     const configured = defineProject(() => {
       calls++;
@@ -30,7 +30,9 @@ describe("whole-project discovery", () => {
     assert.deepEqual(current.areas.find(({ owner }) => owner === "src/catalog")?.entries, [
       "src/catalog/contract.ts",
     ]);
-    assert.deepEqual(current.areas.find(({ owner }) => owner === "src/cart")?.dependencies, ["src/catalog"]);
+    assert.deepEqual(current.areas.find(({ owner }) => owner === "src/cart")?.dependencies, [
+      "src/catalog",
+    ]);
     assert.equal(current.areas.find(({ owner }) => owner === "src/cart")?.files, 1);
     const [group] = current.priorities;
     assert.equal(group?.code, "private_import");
@@ -40,10 +42,13 @@ describe("whole-project discovery", () => {
     const selected = { root: app.root, scope: ["src/cart"] };
 
     assert.throws(() => configured.discover(selected), /whole project/);
-    assert.throws(() => configured.discover({ root: app.root, signal: AbortSignal.abort() }), /abort/i);
+    assert.throws(
+      () => configured.discover({ root: app.root, signal: AbortSignal.abort() }),
+      /abort/i,
+    );
   });
 
-  it("should show which optional checks run even on clean files without repeating selectors", () => {
+  await it("should show which optional checks run even on clean files without repeating selectors", () => {
     using app = makeProject({
       "src/cart/item.ts": "",
       "src/cart/item.test.ts": "",
@@ -82,11 +87,13 @@ describe("whole-project discovery", () => {
     assert.deepEqual(first.report, omitted.report);
   });
 
-  it("should retain the strict reviews and never count them as approved debt", () => {
+  await it("should retain the strict reviews and never count them as approved debt", () => {
     const file = "src/theme/load.ts";
     const policy = defineProject({
       conventions: {
-        reviewDynamicImports: [{ file, kind: "import", reason: "Verify which theme was selected." }],
+        reviewDynamicImports: [
+          { file, kind: "import", reason: "Verify which theme was selected." },
+        ],
       },
     });
     using app = makeProject({ [file]: "void import(theme);" });
@@ -102,7 +109,7 @@ describe("whole-project discovery", () => {
     assert.equal(result.added[0]?.entry.code, "dynamic_import");
   });
 
-  it("should check cyclic imports even when the representative path stays unchanged", () => {
+  await it("should check cyclic imports even when the representative path stays unchanged", () => {
     const a = "src/shop/a.ts";
     const b = "src/shop/b.ts";
     const c = "src/shop/c.ts";
@@ -115,15 +122,20 @@ describe("whole-project discovery", () => {
     assert.equal(original.priorities[0]?.subject, a);
     assert.equal(original.priorities[0]?.count, 2);
 
-    app.write(c, 'import "./b.js";\n' + hub);
-    app.write(b, hub + '\nimport "./c.js";');
+    app.write(c, `import "./b.js";\n${hub}`);
+    app.write(b, `${hub}\nimport "./c.js";`);
     const nested = project.discover({ root: app.root });
     assert.equal(nested.report.issues.length, 1);
     const more = compareBaseline({ current: nested, baseline: original.baseline });
-    assert.deepEqual(more.added.map(({ file, entry }) => [file, entry.target]).sort(), [
-      [b, c],
-      [c, b],
-    ]);
+    assert.deepEqual(
+      more.added
+        .map(({ file, entry }) => [file, entry.target] as const)
+        .toSorted(([left], [right]) => left.localeCompare(right)),
+      [
+        [b, c],
+        [c, b],
+      ],
+    );
 
     app.write(c, "export {};");
     app.write(b, hub);
@@ -132,10 +144,13 @@ describe("whole-project discovery", () => {
     assert.equal(partial.report.issues.length, 1);
     assert.equal(less.status, "stale");
     assert.equal(less.retired.length, 2);
-    assert.equal(compareBaseline({ current: original, baseline: partial.baseline }).added.length, 2);
+    assert.equal(
+      compareBaseline({ current: original, baseline: partial.baseline }).added.length,
+      2,
+    );
   });
 
-  it("should retain repeated imports, a change of phase and a separate cycle between owners", () => {
+  await it("should retain repeated imports, a change of phase and a separate cycle between owners", () => {
     const a = "src/cart/use.ts";
     const b = "src/catalog/use.ts";
     const load = 'import "../catalog/contract.js";';
@@ -151,17 +166,19 @@ describe("whole-project discovery", () => {
       ["owner_cycle"],
     );
     assert.equal(original.baseline.entries.length, 2);
-    app.write(a, load + "\n" + load);
+    app.write(a, `${load}\n${load}`);
     app.write(b, 'import "../cart/contract.js";');
     const current = project.discover({ root: app.root });
     assert.equal(current.report.issues[0]?.phase, "runtime");
     const result = compareBaseline({ current, baseline: original.baseline });
     assert.equal(result.added.length, 2);
     assert.equal(result.retired.length, 1);
-    assert.ok(result.added.every(({ entry }) => entry.code === "owner_cycle" && entry.phase === "runtime"));
+    assert.ok(
+      result.added.every(({ entry }) => entry.code === "owner_cycle" && entry.phase === "runtime"),
+    );
   });
 
-  it("should follow shared re-exports and remember the route of a projected owner edge", () => {
+  await it("should follow shared re-exports and remember the route of a projected owner edge", () => {
     const consumer = "src/cart/use.ts";
     const relay = 'export { count } from "./src/catalog/contract.js";';
     using app = makeProject({
@@ -185,7 +202,7 @@ describe("whole-project discovery", () => {
     assert.equal(changed.retired.length, 1);
   });
 
-  it("should distinguish a public alias change even at the same line and target", () => {
+  await it("should distinguish a public alias change even at the same line and target", () => {
     const entry = "src/shop/contract.ts";
     using app = makeProject({
       [entry]: 'export { load } from "./storage.js";',
@@ -199,7 +216,7 @@ describe("whole-project discovery", () => {
     assert.equal(changed.added[0]?.entry.code, "public_forward");
   });
 
-  it("should attach a mixed import to the exact runtime or type edge at that position", () => {
+  await it("should attach a mixed import to the exact runtime or type edge at that position", () => {
     using app = makeProject({
       "package.json": JSON.stringify({
         type: "module",
@@ -223,17 +240,21 @@ describe("whole-project discovery", () => {
     ]);
   });
 
-  it("should track resolved bindings when an exported name stays the same", () => {
+  await it("should track resolved bindings when an exported name stays the same", () => {
     const entry = "src/store/contract.ts";
     using app = makeProject({
       "src/store/a.ts": "export const load = 1;",
       "src/store/b.ts": "export const load = 2;",
     });
 
-    for (const expression of ["export { load };", "export const fetch = load;", "export default load;"]) {
-      app.write(entry, 'import { load } from "./a.js"; ' + expression);
+    for (const expression of [
+      "export { load };",
+      "export const fetch = load;",
+      "export default load;",
+    ]) {
+      app.write(entry, `import { load } from "./a.js"; ${expression}`);
       const original = project.discover({ root: app.root });
-      app.write(entry, 'import { load } from "./b.js"; ' + expression);
+      app.write(entry, `import { load } from "./b.js"; ${expression}`);
       const current = project.discover({ root: app.root });
       const result = compareBaseline({ current, baseline: original.baseline });
       assert.equal(result.status, "regression", expression);
@@ -242,7 +263,7 @@ describe("whole-project discovery", () => {
     }
   });
 
-  it("should allow a partial repair of a named re-export and count only the forbidden names", () => {
+  await it("should allow a partial repair of a named re-export and count only the forbidden names", () => {
     const entry = "src/shop/contract.ts";
     const policy = defineProject({
       conventions: { allowReexports: [{ entry, from: "src/shop/data.ts", members: ["label"] }] },
@@ -262,7 +283,7 @@ describe("whole-project discovery", () => {
     assert.equal(compareBaseline({ current: first, baseline: reduced.baseline }).added.length, 1);
   });
 
-  it("should stabilize explicit local build outputs while retaining the two native diagnostic codes", () => {
+  await it("should stabilize explicit local build outputs while retaining the two native diagnostic codes", () => {
     const consumer = "apps/site/server.ts";
     const output = "apps/site/build/server.js";
     using app = makeProject({
@@ -285,7 +306,10 @@ describe("whole-project discovery", () => {
     assert.equal(compareBaseline({ current: built, baseline: missing.baseline }).status, "clean");
     app.write(consumer, 'import "./build/other.js";');
     const other = project.discover({ root: app.root });
-    assert.equal(compareBaseline({ current: other, baseline: missing.baseline }).status, "regression");
+    assert.equal(
+      compareBaseline({ current: other, baseline: missing.baseline }).status,
+      "regression",
+    );
 
     for (const specifier of [
       "../../build/entry.js",

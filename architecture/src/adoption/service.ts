@@ -11,7 +11,12 @@ export const baselineFile = "architecture.baseline.json";
 interface Storage {
   readonly files: Pick<
     typeof fs,
-    "lstatSync" | "readFileSync" | "writeFileSync" | "mkdtempDisposableSync" | "renameSync" | "linkSync"
+    | "lstatSync"
+    | "readFileSync"
+    | "writeFileSync"
+    | "mkdtempDisposableSync"
+    | "renameSync"
+    | "linkSync"
   >;
   readonly execute: typeof execFileSync;
   readonly environment: NodeJS.ProcessEnv;
@@ -47,7 +52,9 @@ export function createBaselineService({ files, execute, environment, root, signa
       throw new Error("Pass the full protected commit SHA to --base.");
     }
 
-    const env = Object.fromEntries(Object.entries(environment).filter(([key]) => !key.startsWith("GIT_")));
+    const env = Object.fromEntries(
+      Object.entries(environment).filter(([key]) => !key.startsWith("GIT_")),
+    );
     let text: string;
 
     try {

@@ -3,8 +3,8 @@ import { describe, it } from "node:test";
 
 import { makeProject, makeWorkspace } from "../../../test/project/fixture.ts";
 
-describe("public entries", () => {
-  it("should reject indirect public forwarding but permit functions that compose private values", () => {
+await describe("public entries", async () => {
+  await it("should reject indirect public forwarding but permit functions that compose private values", () => {
     using project = makeProject({
       "src/travel/private.ts": "export const city = 'Paris';",
       "src/travel/lookup.public.ts": [
@@ -30,7 +30,7 @@ describe("public entries", () => {
     assert.ok(issues.every((item) => item.code === "public_forward"));
   });
 
-  it("should allow an entry and its service to share one type without changing ownership", () => {
+  await it("should allow an entry and its service to share one type without changing ownership", () => {
     using project = makeProject({
       "src/cart/item.ts": "export interface Item { count: number }",
       "src/cart/service.ts":
@@ -54,10 +54,13 @@ describe("public entries", () => {
       strict.issues.map(({ code, file, line }) => [code, file, line]),
       [["public_type_alias", "src/cart/read.public.ts", 3]],
     );
-    assert.deepEqual(project.scan({ scope: ["src/store"], publicTypeAliases: "forbid" }).issues, []);
+    assert.deepEqual(
+      project.scan({ scope: ["src/store"], publicTypeAliases: "forbid" }).issues,
+      [],
+    );
   });
 
-  it("should enforce private imports, workspace exports and direct re-exports in both modes", () => {
+  await it("should enforce private imports, workspace exports and direct re-exports in both modes", () => {
     using project = makeProject({
       ...makeWorkspace(),
       "apps/editor/src/layout/row.ts": "export interface Row {}",
@@ -89,7 +92,7 @@ describe("public entries", () => {
     assert.equal(strict.issues.length, normal.issues.length + 2);
   });
 
-  it("should make type aliases optional and always reject CommonJS forwarding", () => {
+  await it("should make type aliases optional and always reject CommonJS forwarding", () => {
     using project = makeProject({
       "src/cart/item.ts": "export interface Record { count: number }",
       "src/cart/contract.ts": [
@@ -119,7 +122,7 @@ describe("public entries", () => {
     );
   });
 
-  it("should catch CommonJS object forwards without flagging locally implemented methods", () => {
+  await it("should catch CommonJS object forwards without flagging locally implemented methods", () => {
     using project = makeProject({
       "src/catalog/private.cjs": "exports.search = (input) => input;",
       "src/catalog/contract.cjs": [
@@ -152,7 +155,7 @@ describe("public entries", () => {
     );
   });
 
-  it("should separate type-only bindings from local runtime declarations of the same name", () => {
+  await it("should separate type-only bindings from local runtime declarations of the same name", () => {
     using project = makeProject({
       "src/catalog/service.ts": "export type search = string; export const load = () => 1;",
       "src/catalog/contract.ts": [
@@ -180,7 +183,7 @@ describe("public entries", () => {
     );
   });
 
-  it("should distinguish unchanged generic aliases from derived types", () => {
+  await it("should distinguish unchanged generic aliases from derived types", () => {
     using project = makeProject({
       "src/feed/store.ts": "export interface Row<T> { readonly value: T } export const size = 1;",
       "src/feed/contract.ts": [
@@ -214,7 +217,7 @@ describe("public entries", () => {
     );
   });
 
-  it("should let a local type and value have distinct origins even with the same name", () => {
+  await it("should let a local type and value have distinct origins even with the same name", () => {
     using project = makeProject({
       "src/studio/colors.ts": "export const blue = 'blue'; export interface Color {}",
       "src/studio/contract.ts": [
@@ -242,7 +245,7 @@ describe("public entries", () => {
     );
   });
 
-  it("should distinguish an export list of local declarations from a forwarded binding", () => {
+  await it("should distinguish an export list of local declarations from a forwarded binding", () => {
     using project = makeProject({
       "src/filters/contract.ts": "const size = 1;\nexport { size };",
     });
@@ -253,8 +256,8 @@ describe("public entries", () => {
   });
 });
 
-describe("import boundaries", () => {
-  it("should block production imports of test code without trying to compile the test bodies", () => {
+await describe("import boundaries", async () => {
+  await it("should block production imports of test code without trying to compile the test bodies", () => {
     using project = makeProject({
       "src/films/render.ts": [
         'import "./model.test.js";',
@@ -283,14 +286,16 @@ describe("import boundaries", () => {
     assert.ok(issues.every((item) => item.code === "test_import"));
   });
 
-  it("should leave assembly at the composition boundary and enforce additive host restrictions", () => {
+  await it("should leave assembly at the composition boundary and enforce additive host restrictions", () => {
     using project = makeProject({
       "src/composition/wire.public.ts": "export function wire() {}",
-      "src/modules/schedule/service.ts": 'import "../../composition/wire.public.js";\nimport "node:os";',
+      "src/modules/schedule/service.ts":
+        'import "../../composition/wire.public.js";\nimport "node:os";',
     });
 
     const { issues } = project.scan({
-      restrict: ({ dependency }) => (dependency.specifier === "node:os" ? "Inject the hostname." : null),
+      restrict: ({ dependency }) =>
+        dependency.specifier === "node:os" ? "Inject the hostname." : null,
     });
 
     assert.deepEqual(
@@ -299,9 +304,10 @@ describe("import boundaries", () => {
     );
   });
 
-  it("should limit assembly and test exemptions to the intended caller", () => {
+  await it("should limit assembly and test exemptions to the intended caller", () => {
     using project = makeProject({
-      "src/composition/start.ts": 'import "../search/adapters/disk.js";\nimport "../search/query.js";',
+      "src/composition/start.ts":
+        'import "../search/adapters/disk.js";\nimport "../search/query.js";',
       "src/search/adapters/disk.ts": "",
       "src/search/query.ts": "",
       "src/export/run.ts": 'import "../search/adapters/disk.js";\nimport "../../test/sample.js";',
@@ -324,7 +330,7 @@ describe("import boundaries", () => {
     );
   });
 
-  it("should let a bootstrap reach only the approved public composition entry", () => {
+  await it("should let a bootstrap reach only the approved public composition entry", () => {
     using project = makeProject({
       "src/main.ts": 'import "./composition/start.public.js";\nimport "./composition/private.js";',
       "src/ui/render.ts": 'import "../composition/start.public.js";',
@@ -343,7 +349,7 @@ describe("import boundaries", () => {
     );
   });
 
-  it("should still check tests, package boundaries and other composition roots on approved wiring", () => {
+  await it("should still check tests, package boundaries and other composition roots on approved wiring", () => {
     using project = makeProject({
       ...makeWorkspace(),
       "apps/editor/src/composition/start.ts": [
@@ -370,7 +376,7 @@ describe("import boundaries", () => {
     );
   });
 
-  it("should retain cycles and application restrictions on an approved service", () => {
+  await it("should retain cycles and application restrictions on an approved service", () => {
     using project = makeProject({
       "src/composition/main.public.ts": 'import "../catalog/service.js";',
       "src/catalog/service.ts": 'import "../composition/main.public.js";',
@@ -378,7 +384,8 @@ describe("import boundaries", () => {
 
     const { issues } = project.scan({
       allowWiring: () => true,
-      restrict: ({ to }) => (to?.file === "src/catalog/service.ts" ? "This adapter is disabled." : null),
+      restrict: ({ to }) =>
+        to?.file === "src/catalog/service.ts" ? "This adapter is disabled." : null,
     });
 
     assert.deepEqual(
@@ -388,8 +395,8 @@ describe("import boundaries", () => {
   });
 });
 
-describe("CommonJS entries", () => {
-  it("should recognize static property assignments through both CommonJS export spellings", () => {
+await describe("CommonJS entries", async () => {
+  await it("should recognize static property assignments through both CommonJS export spellings", () => {
     using project = makeProject({
       "src/labels/read.cjs": "exports.title = 'hello';",
       "src/labels/contract.cjs": [

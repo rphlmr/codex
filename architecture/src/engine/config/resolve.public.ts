@@ -51,7 +51,9 @@ function mergeRules(base: Rules | undefined, local: Rules): Rules {
     imports: [...(local.imports ?? []), ...(base.imports ?? [])],
     globals: [...(local.globals ?? []), ...(base.globals ?? [])],
     privateEntries: [...(local.privateEntries ?? []), ...(base.privateEntries ?? [])],
-    explicitMembers: [...new Set([...(base.explicitMembers ?? []), ...(local.explicitMembers ?? [])])],
+    explicitMembers: [
+      ...new Set([...(base.explicitMembers ?? []), ...(local.explicitMembers ?? [])]),
+    ],
     registries: [...(base.registries ?? []), ...(local.registries ?? [])],
   };
 }
@@ -91,7 +93,13 @@ function resolveConfig(layers: ReturnType<typeof orderedLayers>): Policy {
   const overrides: RuleOverride[] = [];
   const restrictions: NonNullable<Conventions["restrict"]>[] = [];
 
-  for (const { rules: local, overrides: scoped, restrict, conventions: checks, ...layout } of layers) {
+  for (const {
+    rules: local,
+    overrides: scoped,
+    restrict,
+    conventions: checks,
+    ...layout
+  } of layers) {
     conventions = { ...conventions, ...layout };
     moduleChecks = { ...moduleChecks, ...checks };
 

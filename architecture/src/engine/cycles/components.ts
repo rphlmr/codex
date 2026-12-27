@@ -91,6 +91,10 @@ function findComponents(edges: readonly Arc[]) {
   return components;
 }
 
+function componentKey(members: ReadonlySet<string>) {
+  return JSON.stringify([...members].toSorted());
+}
+
 /** Retain all cyclic edges even when one runtime witness explains a mixed component. */
 export function findCycles(edges: readonly Arc[]) {
   const hasTypes = edges.some((edge) => edge.phase === "type");
@@ -99,11 +103,10 @@ export function findCycles(edges: readonly Arc[]) {
   const loops: Loop[] = live.map((component) => ({ ...component, phase: "runtime" }));
 
   if (hasTypes) {
-    const key = (members: Set<string>) => JSON.stringify([...members].toSorted());
-    const runtimeGroups = new Set(live.map((component) => key(component.members)));
+    const runtimeGroups = new Set(live.map((component) => componentKey(component.members)));
 
     for (const component of components) {
-      if (!runtimeGroups.has(key(component.members))) {
+      if (!runtimeGroups.has(componentKey(component.members))) {
         loops.push({ ...component, phase: "type" });
       }
     }

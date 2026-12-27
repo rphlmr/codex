@@ -7,7 +7,7 @@ import { compareBaseline, formatBaseline, parseBaseline } from "../adoption/comp
 import { defineProject } from "../definitions/project.public.ts";
 import { createFixture } from "../definitions/testing.public.ts";
 
-it("should detect a new dependency even when the number of violations stays the same", () => {
+await it("should detect a new dependency even when the number of violations stays the same", () => {
   const project = defineProject({});
   const shared = {
     "src/catalog/query.ts": "export const total = 1;",
@@ -31,7 +31,7 @@ it("should detect a new dependency even when the number of violations stays the 
   assert.equal(result.retired[0]?.target, "src/catalog/query.ts");
 });
 
-it("keeps a reviewed workspace import without making any new import public", () => {
+await it("keeps a reviewed workspace import without making any new import public", () => {
   const project = defineProject({});
   const file = "apps/shop/src/item.ts";
   const name = "@studio/labels";
@@ -51,7 +51,11 @@ it("keeps a reviewed workspace import without making any new import public", () 
     });
     // Reproduce the workspace link created by the application's dependency install.
     mkdirSync(join(app.root, "node_modules/@studio"), { recursive: true });
-    symlinkSync(join(app.root, "packages/labels"), join(app.root, "node_modules", name), "junction");
+    symlinkSync(
+      join(app.root, "packages/labels"),
+      join(app.root, "node_modules", name),
+      "junction",
+    );
     return project.discover({ root: app.root });
   }
 
@@ -68,7 +72,7 @@ it("keeps a reviewed workspace import without making any new import public", () 
   assert.equal(diff.status, "regression");
   assert.equal(diff.known, 1);
   assert.deepEqual(
-    diff.added.map(({ entry }) => entry),
+    diff.added.map((addition) => addition.entry),
     [known],
   );
 

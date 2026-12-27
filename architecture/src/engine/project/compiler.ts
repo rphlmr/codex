@@ -50,7 +50,15 @@ interface ReadInput {
 }
 
 /** Use the nearest tsconfig for each importer, then join all edges into one project graph. */
-export function readModules({ project, api, sources, selected, rulesFor, signal, evidence }: ReadInput) {
+export function readModules({
+  project,
+  api,
+  sources,
+  selected,
+  rulesFor,
+  signal,
+  evidence,
+}: ReadInput) {
   const grouped = new Map<string | null, string[]>();
   const modules = new Map<string, CheckedModule>();
 
@@ -83,7 +91,16 @@ export function readModules({ project, api, sources, selected, rulesFor, signal,
 
     assertValid(program.getSyntacticDiagnostics(roots));
 
-    const compiler = { api, project, program, sources, resolver, packageResolver, options, runtime };
+    const compiler = {
+      api,
+      project,
+      program,
+      sources,
+      resolver,
+      packageResolver,
+      options,
+      runtime,
+    };
     const checker = program.getProject().checker;
 
     for (const file of files) {
@@ -91,7 +108,9 @@ export function readModules({ project, api, sources, selected, rulesFor, signal,
       const source = program.getSourceFile(join(project.root, file));
 
       if (!source) {
-        throw new Error(`The TypeScript program omitted ${file}. Check extensions and module settings.`);
+        throw new Error(
+          `The TypeScript program omitted ${file}. Check extensions and module settings.`,
+        );
       }
 
       const resolve = createResolver(compiler, file);
@@ -102,7 +121,13 @@ export function readModules({ project, api, sources, selected, rulesFor, signal,
       modules.set(file, facts);
 
       if (evidence) {
-        collectEvidence({ project, source, facts, evidence, checksLint: syntax?.comments === true });
+        collectEvidence({
+          project,
+          source,
+          facts,
+          evidence,
+          checksLint: syntax?.comments === true,
+        });
       }
     }
   }

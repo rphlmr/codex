@@ -19,13 +19,19 @@ export function listGitFiles(input: z.input<typeof InventorySchema>) {
   signal?.throwIfAborted();
 
   // Git hooks may inherit a different index or worktree.
-  const env = Object.fromEntries(Object.entries(process.env).filter(([key]) => !key.startsWith("GIT_")));
-  const entries = execFileSync("git", ["ls-files", "-z", "--cached", "--others", "--exclude-standard"], {
-    cwd: root,
-    encoding: "utf8",
-    env,
-    maxBuffer: 8 * 1_024 * 1_024,
-  });
+  const env = Object.fromEntries(
+    Object.entries(process.env).filter(([key]) => !key.startsWith("GIT_")),
+  );
+  const entries = execFileSync(
+    "git",
+    ["ls-files", "-z", "--cached", "--others", "--exclude-standard"],
+    {
+      cwd: root,
+      encoding: "utf8",
+      env,
+      maxBuffer: 8 * 1_024 * 1_024,
+    },
+  );
 
   // Match filesystem discovery. An external --root can have a different tool at the same relative path.
   const checker = relative(realpathSync(root), realpathSync(resolve(import.meta.dirname, "..")));
@@ -38,7 +44,9 @@ export function listGitFiles(input: z.input<typeof InventorySchema>) {
     .split("\0")
     .filter(
       (file) =>
-        isSource(file) && !excluded.some((dir) => file.startsWith(`${dir}/`)) && existsSync(join(root, file)),
+        isSource(file) &&
+        !excluded.some((dir) => file.startsWith(`${dir}/`)) &&
+        existsSync(join(root, file)),
     );
 }
 

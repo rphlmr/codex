@@ -49,13 +49,14 @@ function validate(value: unknown, code: string): string {
 }
 
 /** Index one complete report once. A formatter receives detached facts and cannot edit the findings. */
-export function createMessageFormatter(report: Report, input: Messages) {
+export function createMessageFormatter(report: Report, input: Messages): (issue: Issue) => string {
   const messages = defineMessages(input);
   const sources = new Map(report.sources.map((source) => [source.file, source]));
   const edges = Map.groupBy(report.dependencies, getSiteKey);
 
-  return (issue: Issue): string => {
-    const advice = messages[issue.code];
+  return <Code extends IssueCode>(issue: Finding<Code>): string => {
+    const code: Code = issue.code;
+    const advice = messages[code];
 
     if (typeof advice !== "function") {
       return advice ?? issue.message;
@@ -63,7 +64,7 @@ export function createMessageFormatter(report: Report, input: Messages) {
 
     const choices = edges.get(getSiteKey(issue)) ?? [];
     const dependency = choices.length === 1 ? choices[0] : undefined;
-    const context: MessageContext = {
+    const context: MessageContext<Code> = {
       issue,
       from: sources.get(issue.file),
       to: issue.target ? sources.get(issue.target) : undefined,
@@ -71,8 +72,7 @@ export function createMessageFormatter(report: Report, input: Messages) {
       direct: issue.target && dependency?.target === issue.target ? dependency : undefined,
       ambiguous: choices.length > 1,
     };
-    // Indexing by the finding's own discriminant pairs it with the matching callback.
-    const result = (advice as Advice<IssueCode>)(structuredClone(context));
+    const result = advice(structuredClone(context));
     return result === undefined ? issue.message : validate(result, issue.code);
   };
 }

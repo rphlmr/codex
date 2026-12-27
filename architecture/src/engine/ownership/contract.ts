@@ -1,4 +1,10 @@
-import type { Conventions, Directories, ModuleConventions, ModuleFacts, Source } from "../model/contract.ts";
+import type {
+  Conventions,
+  Directories,
+  ModuleConventions,
+  ModuleFacts,
+  Source,
+} from "../model/contract.ts";
 
 /** Module checks can classify a site, never alter the source or its dependencies. */
 export interface ModuleCheck {
@@ -55,7 +61,8 @@ export function getRole(file: string, entry: (file: string) => boolean): Source[
     return "support";
   }
 
-  return entry(file) === true ? "entry" : "internal";
+  // A JavaScript policy can return a truthy value without explicitly granting access.
+  return Object.is(entry(file), true) ? "entry" : "internal";
 }
 
 function getCollections(workspaces: ReadonlySet<string>) {
@@ -94,7 +101,9 @@ function toDirectory(value: string) {
     .replace(/\/+$/, "");
 
   if (!name || name.split("/").some((part) => !part || part === "." || part === "..")) {
-    throw new Error(`Invalid project directory "${value}". Use a path relative to the project root.`);
+    throw new Error(
+      `Invalid project directory "${value}". Use a path relative to the project root.`,
+    );
   }
 
   return name;
@@ -117,7 +126,11 @@ interface Layout {
 }
 
 /** Establish all owners before looking at an import. Test entries cannot redefine production ownership. */
-export function indexSources({ files, workspaces, conventions }: Layout): ReadonlyMap<string, Source> {
+export function indexSources({
+  files,
+  workspaces,
+  conventions,
+}: Layout): ReadonlyMap<string, Source> {
   const entries = new Set<string>();
   const roles = new Map<string, Source["role"]>();
 
@@ -139,7 +152,8 @@ export function indexSources({ files, workspaces, conventions }: Layout): Readon
   for (const [file, role] of roles) {
     const ancestors = getAncestors(file);
     const workspace =
-      ancestors.find((dir) => workspaces.has(dir)) ?? (conventions.rootWorkspace === "container" ? null : "");
+      ancestors.find((dir) => workspaces.has(dir)) ??
+      (conventions.rootWorkspace === "container" ? null : "");
     const composition =
       ancestors.find(
         (dir) => compositions.has(dir) || (includeDefault && /(?:^|\/)src\/composition$/.test(dir)),
@@ -160,7 +174,9 @@ export function indexSources({ files, workspaces, conventions }: Layout): Readon
     const owner = conventions.owner ? conventions.owner(file, inferred) : inferred;
 
     if (owner !== null && !owner.trim()) {
-      throw new Error(`Empty owner for ${file}. Return a non-empty identifier or null for an unowned file.`);
+      throw new Error(
+        `Empty owner for ${file}. Return a non-empty identifier or null for an unowned file.`,
+      );
     }
 
     const usage = conventions.isTool?.(file) === true ? "tool" : "production";
@@ -172,7 +188,9 @@ export function indexSources({ files, workspaces, conventions }: Layout): Readon
 
 /** Limit the report to affected paths without hiding incoming edges or dependencies outside the selection. */
 export function selectSources(sources: ReadonlyMap<string, Source>, scope: readonly string[]) {
-  const available = [...sources.values()].filter((item) => item.role !== "test").map((item) => item.file);
+  const available = [...sources.values()]
+    .filter((item) => item.role !== "test")
+    .map((item) => item.file);
 
   if (available.length === 0) {
     throw new Error(

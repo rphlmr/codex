@@ -5,8 +5,8 @@ import { describe, it } from "node:test";
 
 import { makeProject, makeWorkspace } from "../../../test/project/fixture.ts";
 
-describe("TypeScript project adapter", () => {
-  it("should resolve inherited path aliases for every static form including require and dynamic import", () => {
+await describe("TypeScript project adapter", async () => {
+  await it("should resolve inherited path aliases for every static form including require and dynamic import", () => {
     using project = makeProject({
       "config/shared.json": JSON.stringify({
         compilerOptions: {
@@ -39,11 +39,13 @@ describe("TypeScript project adapter", () => {
     assert.equal(issues.at(-1)?.code, "unresolved_import");
   });
 
-  it("should distinguish ESM and CommonJS conditions within the same source", () => {
+  await it("should distinguish ESM and CommonJS conditions within the same source", () => {
     using project = makeProject({
       "package.json": JSON.stringify({
         type: "module",
-        imports: { "#settings": { import: "./src/prefs/contract.js", require: "./src/prefs/store.js" } },
+        imports: {
+          "#settings": { import: "./src/prefs/contract.js", require: "./src/prefs/store.js" },
+        },
       }),
       "src/prefs/contract.ts": "",
       "src/prefs/store.ts": "",
@@ -57,7 +59,7 @@ describe("TypeScript project adapter", () => {
     assert.equal(issues[0]?.target, "src/prefs/store.ts");
   });
 
-  it("should inspect JavaScript, TSX, module-specific extensions and literal template strings", () => {
+  await it("should inspect JavaScript, TSX, module-specific extensions and literal template strings", () => {
     using project = makeProject({
       "src/ui/widget.jsx": 'import "../feed/detail.js"; export const Card = () => <div/>;',
       "src/feed/detail.tsx": "export const Item = () => <span/>;",
@@ -75,7 +77,7 @@ describe("TypeScript project adapter", () => {
     );
   });
 
-  it("should detect cross-package deep imports, hidden exports and self-imports even without node_modules links", () => {
+  await it("should detect cross-package deep imports, hidden exports and self-imports even without node_modules links", () => {
     using project = makeProject({
       ...makeWorkspace(),
       "apps/editor/src/font/use.ts": [
@@ -100,11 +102,13 @@ describe("TypeScript project adapter", () => {
     assert.equal(dependencies[1]?.target, "packages/labels/src/labels/keys.ts");
   });
 
-  it("should reject a workspace paths alias that silently replaces an exported module", () => {
+  await it("should reject a workspace paths alias that silently replaces an exported module", () => {
     using project = makeProject({
       ...makeWorkspace(),
       "apps/editor/tsconfig.json": JSON.stringify({
-        compilerOptions: { paths: { "@studio/labels": ["../../packages/labels/src/labels/local.ts"] } },
+        compilerOptions: {
+          paths: { "@studio/labels": ["../../packages/labels/src/labels/local.ts"] },
+        },
       }),
     });
 
@@ -114,10 +118,12 @@ describe("TypeScript project adapter", () => {
     assert.equal(issues[0]?.target, "packages/labels/src/labels/local.ts");
   });
 
-  it("should use the nearest config per file and report cycles across config boundaries", () => {
+  await it("should use the nearest config per file and report cycles across config boundaries", () => {
     using project = makeProject({
-      "src/letters/tsconfig.json": '{"compilerOptions":{"paths":{"peer":["../numbers/contract.ts"]}}}',
-      "src/numbers/tsconfig.json": '{"compilerOptions":{"paths":{"peer":["../letters/contract.ts"]}}}',
+      "src/letters/tsconfig.json":
+        '{"compilerOptions":{"paths":{"peer":["../numbers/contract.ts"]}}}',
+      "src/numbers/tsconfig.json":
+        '{"compilerOptions":{"paths":{"peer":["../letters/contract.ts"]}}}',
       "src/letters/contract.ts": 'import "peer";',
       "src/numbers/contract.ts": 'import "peer";',
     });
@@ -127,7 +133,7 @@ describe("TypeScript project adapter", () => {
     assert.equal(issues[0]?.code, "file_cycle");
   });
 
-  it("should fail visibly for broken configurations, empty scopes, parse errors and cancellation", () => {
+  await it("should fail visibly for broken configurations, empty scopes, parse errors and cancellation", () => {
     using project = makeProject({});
     assert.throws(() => project.scan(), /No implementation files/);
     project.write("src/edit.ts", "const = ");
@@ -139,21 +145,27 @@ describe("TypeScript project adapter", () => {
     assert.throws(() => project.scan(), /TS5083.*absent/);
   });
 
-  it("should canonicalize a link to a private file and reject targets outside a supplied inventory", () => {
+  await it("should canonicalize a link to a private file and reject targets outside a supplied inventory", () => {
     using project = makeProject({
       "src/albums/play.ts": 'import "./shortcut.js";',
       "src/media/store.ts": "export const source = 1;",
     });
 
-    symlinkSync(join(project.root, "src/media/store.ts"), join(project.root, "src/albums/shortcut.ts"));
+    symlinkSync(
+      join(project.root, "src/media/store.ts"),
+      join(project.root, "src/albums/shortcut.ts"),
+    );
 
     assert.equal(project.scan().issues[0]?.code, "private_import");
-    assert.equal(project.scan({ files: ["src/albums/play.ts"] }).issues[0]?.code, "outside_project");
+    assert.equal(
+      project.scan({ files: ["src/albums/play.ts"] }).issues[0]?.code,
+      "outside_project",
+    );
   });
 });
 
-describe("source identity", () => {
-  it("should not let an adjacent declaration hide an imported JavaScript implementation", () => {
+await describe("source identity", async () => {
+  await it("should not let an adjacent declaration hide an imported JavaScript implementation", () => {
     using project = makeProject({
       "src/order/use.ts": 'import "../pricing/adjust.js";',
       "src/pricing/adjust.js": "export const fee = 2;",
@@ -166,7 +178,7 @@ describe("source identity", () => {
     assert.equal(issues[0]?.target, "src/pricing/adjust.js");
   });
 
-  it("should distinguish a declared workspace runtime target from its type declaration", () => {
+  await it("should distinguish a declared workspace runtime target from its type declaration", () => {
     using project = makeProject({
       ...makeWorkspace(),
       "packages/labels/package.json": JSON.stringify({
@@ -182,7 +194,7 @@ describe("source identity", () => {
     assert.equal(dependencies[0]?.target, "packages/labels/src/labels/api.ts");
   });
 
-  it("should normalize roots and protect a feature whose name resembles an output directory", () => {
+  await it("should normalize roots and protect a feature whose name resembles an output directory", () => {
     using project = makeProject({
       "src/build/plan.ts": "export function plan() {}",
       "src/page/show.ts": 'import "../build/plan.js";',
@@ -193,7 +205,7 @@ describe("source identity", () => {
     assert.equal(issues[0]?.code, "private_import");
   });
 
-  it("should accept existing non-code assets and report missing files", () => {
+  await it("should accept existing non-code assets and report missing files", () => {
     using project = makeProject({
       "src/web/load.ts": 'import "./theme.css";\nimport "./absent.svg";',
       "src/web/theme.css": "body {}",

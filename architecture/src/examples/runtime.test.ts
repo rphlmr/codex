@@ -18,7 +18,13 @@ testLayout(project, {
     [server]: { owner: "src/shop" },
   },
   imports: [
-    { file: browser, specifier: "shop/load.server", phase: "runtime", resolution: "source", target: server },
+    {
+      file: browser,
+      specifier: "shop/load.server",
+      phase: "runtime",
+      resolution: "source",
+      target: server,
+    },
   ],
 });
 

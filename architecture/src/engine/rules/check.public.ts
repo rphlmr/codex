@@ -50,7 +50,12 @@ export function getSyntaxRequest(source: Source, rules: Rules): SyntaxRequest | 
     return undefined;
   }
 
-  return { globalKey: globals.length ? getGlobalKeyFilter(globals) : null, markers, comments, maxParameters };
+  return {
+    globalKey: globals.length ? getGlobalKeyFilter(globals) : null,
+    markers,
+    comments,
+    maxParameters,
+  };
 }
 
 function matchesMember(selection: Selection, rule: Pick<ImportRule, "members" | "phase">) {
@@ -115,7 +120,9 @@ export function checkRestriction({
 
   const { file, line, column, target, specifier } = context.dependency;
   if (evidence && match.members) {
-    const selections = context.dependency.selections.filter((selection) => matchesMember(selection, match));
+    const selections = context.dependency.selections.filter((selection) =>
+      matchesMember(selection, match),
+    );
     evidence.restricted.set(context.dependency, selections);
   }
 
@@ -171,7 +178,11 @@ export function checkRegistries(
       const declaration = module.dependencies.find((dependency) => {
         const to = dependency.target ? (graph.sources.get(dependency.target) ?? null) : null;
 
-        return matchesImport({ rule, context: Object.freeze({ from, dependency, to }), phase: "runtime" });
+        return matchesImport({
+          rule,
+          context: Object.freeze({ from, dependency, to }),
+          phase: "runtime",
+        });
       });
 
       if (declaration) {
@@ -229,15 +240,17 @@ function requiresReview(signature: Signature, rules: Rules) {
     );
   }
 
-  return module === null && constructorName === "Proxy" && argument === 1 && proxyTraps.has(property);
+  return (
+    module === null && constructorName === "Proxy" && argument === 1 && proxyTraps.has(property)
+  );
 }
 
-function isConventionalPath(file: string) {
+function isConventionalPath(file: string, strict: boolean) {
   // Routing frameworks use brackets, dollar signs, groups and pathless layout segments.
   const kebab = /^[a-z0-9]+(?:[.-][a-z0-9]+)*$/;
   const route = /^(?:\[\[?(?:\.\.\.)?[\w-]+\]\]?|\([\w-]+\)|[$_][\w$.-]*)(?:\.[a-z0-9]+)*$/;
 
-  return file.split("/").every((part) => kebab.test(part) || route.test(part));
+  return file.split("/").every((part) => kebab.test(part) || (!strict && route.test(part)));
 }
 
 /** Check only the selected source. Its imports and registration are checked independently on the graph. */
@@ -256,7 +269,8 @@ export function checkSource({
   const reviews: Review[] = [];
   const start = { file: source.file, line: 1, column: 1 };
 
-  const checkPath = rules.kebabCase === true || (rules.kebabCase && rules.kebabCase(source));
+  const { kebabCase } = rules;
+  const checkPath = typeof kebabCase === "function" ? kebabCase(source) : kebabCase;
 
   if (evidence?.coding) {
     const { coding } = evidence;
@@ -266,7 +280,7 @@ export function checkSource({
     if (rules.explicitMembers?.length) coding.explicitMembers++;
   }
 
-  if (checkPath && !isConventionalPath(source.file)) {
+  if (checkPath && !isConventionalPath(source.file, kebabCase === "strict")) {
     issues.push({ ...start, code: "source_path", message: "Use kebab-case in the source path." });
   }
 
@@ -321,7 +335,8 @@ export function checkSource({
         ...site,
         code: "restricted_global",
         ...(rule.ruleId ? { ruleId: rule.ruleId } : {}),
-        message: message ?? `Inject ${name} through a port instead of reading it from the global object.`,
+        message:
+          message ?? `Inject ${name} through a port instead of reading it from the global object.`,
       });
     }
   }

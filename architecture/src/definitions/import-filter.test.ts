@@ -7,8 +7,8 @@ import { defineProject } from "./project.public.ts";
 import { defineRules } from "./rules.public.ts";
 import { files, imports, moduleRef } from "./selectors.public.ts";
 
-describe("import conditions", () => {
-  it("should match the indexed server file predicate across aliases, omitted files and mixed imports", () => {
+await describe("import conditions", async () => {
+  await it("should match the indexed server file predicate across aliases, omitted files and mixed imports", () => {
     const source = makeSource({ file: "src/cart/entry.client.tsx" });
     const target = makeSource({ file: "src/cart/load.server.ts" });
     const selected = imports({
@@ -28,7 +28,10 @@ describe("import conditions", () => {
     const edges = [
       mixed,
       makeImport({ from: source, to: target, dependency: { phase: "type" } }),
-      makeImport({ from: source, dependency: { resolution: "missing", specifier: "./load.server.ts" } }),
+      makeImport({
+        from: source,
+        dependency: { resolution: "missing", specifier: "./load.server.ts" },
+      }),
       makeImport({ from: source, dependency: { resolution: "outside", target: target.file } }),
       makeImport({ from: source, to: makeSource({ file: "src/cart/server.ts" }) }),
       makeImport({ from: source, to: makeSource({ file: "src/cart/view.server.tsx" }) }),
@@ -46,7 +49,7 @@ describe("import conditions", () => {
     assert.deepEqual(edges.map(selected), expected);
   });
 
-  it("distinguishes an exact name, package family, strict subpath and Node builtin", () => {
+  await it("distinguishes an exact name, package family, strict subpath and Node builtin", () => {
     const exact = imports({ specifier: "@shop/data" });
     const family = imports({ packages: ["@shop/data", "shipping"] });
     const subpath = imports({ specifierUnder: "@shop/data" });
@@ -73,7 +76,7 @@ describe("import conditions", () => {
     }
   });
 
-  it("keeps the raw specifier, path, resolution and indexed source independent", () => {
+  await it("keeps the raw specifier, path, resolution and indexed source independent", () => {
     const source = makeSource({ file: "src/inbox/mail.ts" });
     const toMail = imports({ to: files({ under: "src/inbox" }) });
     const path = imports({ targetPath: { only: [source.file] } });
@@ -116,11 +119,13 @@ describe("import conditions", () => {
     assert.ok(imports({ resolution: "outside", targetPath: { under: "src" } })(outside));
     assert.ok(imports({ hasTarget: false, resolution: "asset" })(asset));
     assert.ok(
-      !imports({ targetPath: { contains: "/inbox/" } })(makeImport({ dependency: { specifier: "inbox/a" } })),
+      !imports({ targetPath: { contains: "/inbox/" } })(
+        makeImport({ dependency: { specifier: "inbox/a" } }),
+      ),
     );
   });
 
-  it("checks normalized relative paths even for missing sources and local assets", () => {
+  await it("checks normalized relative paths even for missing sources and local assets", () => {
     const matches = imports({ relativeUnder: "local/build" });
 
     for (const [specifier, expected] of [
@@ -139,7 +144,7 @@ describe("import conditions", () => {
     }
   });
 
-  it("does not exempt two unowned files or an external dependency as the same owner", () => {
+  await it("does not exempt two unowned files or an external dependency as the same owner", () => {
     const same = imports({ owner: "same" });
     const different = imports({ owner: "different" });
     const restricted = imports({ except: [{ owner: "same" }] });
@@ -160,7 +165,7 @@ describe("import conditions", () => {
     }
   });
 
-  it("does not mistake an external dependency, root workspace or container for a named workspace", () => {
+  await it("does not mistake an external dependency, root workspace or container for a named workspace", () => {
     const same = imports({ namedWorkspaces: "same" });
     const different = imports({ namedWorkspaces: "different" });
     const from = makeSource({ workspace: "apps/store" });
@@ -183,7 +188,7 @@ describe("import conditions", () => {
     assert.ok(!different(makeImport({ from })));
   });
 
-  it("checks both directions while leaving undeclared imports to the built-in boundary", () => {
+  await it("checks both directions while leaving undeclared imports to the built-in boundary", () => {
     const left = files({ under: "ui" });
     const right = files({ under: "api" });
     const crosses = imports({
@@ -207,12 +212,16 @@ describe("import conditions", () => {
     assert.ok(crosses(makeImport({ from: ui, to: { ...api, workspace: "" } })));
     assert.ok(
       !crosses(
-        makeImport({ from: ui, to: { ...api, workspace: "" }, dependency: { resolution: "undeclared" } }),
+        makeImport({
+          from: ui,
+          to: { ...api, workspace: "" },
+          dependency: { resolution: "undeclared" },
+        }),
       ),
     );
   });
 
-  it("combines constraints before applying exceptions and preserves a second rule on the same edge", () => {
+  await it("combines constraints before applying exceptions and preserves a second rule on the same edge", () => {
     using app = makeProject({
       "src/cart/run.ts": [
         'import type { Mail } from "@shop/mail";',

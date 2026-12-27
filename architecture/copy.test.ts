@@ -11,8 +11,8 @@ import { makeWorkspace } from "./test/project/fixture.ts";
 const directory = "tools/architecture";
 const policy = `${directory}/project.ts`;
 
-describe("copying the checker", () => {
-  it("should copy only the checker and preserve existing files and all later local edits", () => {
+await describe("copying the checker", async () => {
+  await it("should copy only the checker and preserve existing files and all later local edits", () => {
     using app = makeConsumer();
     const manifest = app.read("package.json");
     app.write("tools/read.ts", "export const total = 100;");
@@ -23,7 +23,10 @@ describe("copying the checker", () => {
     const files = readdirSync(join(app.root, directory), { recursive: true, withFileTypes: true })
       .filter((entry) => entry.isFile())
       .map((entry) =>
-        relative(join(app.root, directory), join(entry.parentPath, entry.name)).replaceAll("\\", "/"),
+        relative(join(app.root, directory), join(entry.parentPath, entry.name)).replaceAll(
+          "\\",
+          "/",
+        ),
       );
 
     assert.ok(files.includes("check.ts"));
@@ -38,7 +41,10 @@ describe("copying the checker", () => {
     const examples = readdirSync(join(import.meta.dirname, "src/examples"))
       .filter((name) => name.endsWith(".ts"))
       .map((name) => `examples/${name}`);
-    assert.deepEqual(files.filter((file) => file.startsWith("examples/")).sort(), examples.sort());
+    assert.deepEqual(
+      files.filter((file) => file.startsWith("examples/")).toSorted(),
+      examples.toSorted(),
+    );
     assert.ok(files.includes("definitions/rules.public.ts"));
     assert.ok(
       files.every(
@@ -65,7 +71,7 @@ describe("copying the checker", () => {
     assert.equal(app.read(`${directory}/engine/analyze.ts`), "export const custom = true;");
   });
 
-  it("should isolate tool dependencies without upgrading a CommonJS application's compiler", () => {
+  await it("should isolate tool dependencies without upgrading a CommonJS application's compiler", () => {
     using app = makeConsumer();
     const host = JSON.stringify({
       type: "commonjs",
@@ -84,6 +90,11 @@ describe("copying the checker", () => {
     assert.equal(local.private, true);
     assert.equal(local.type, "module");
     assert.equal(local.scripts, undefined);
+    assert.deepEqual(Object.keys(local.devDependencies).toSorted(), [
+      "@types/node",
+      "typescript",
+      "zod",
+    ]);
     assert.equal(local.devDependencies.typescript, "7.1.2");
     assert.equal(app.read(`${directory}/.gitignore`), "node_modules/\n");
     app.runNpm([
@@ -106,7 +117,7 @@ describe("copying the checker", () => {
     assert.match(app.copy(2, ["--isolate-deps"]).stderr, /already exists/);
   });
 
-  it("should refuse a symbolic link at either destination level", () => {
+  await it("should refuse a symbolic link at either destination level", () => {
     for (const link of ["tools", directory]) {
       using app = makeConsumer();
       const neighbor = join(app.root, "neighbor");
@@ -123,7 +134,7 @@ describe("copying the checker", () => {
     }
   });
 
-  it("should exercise the copied sources, local policy and typed API in a fresh storefront", () => {
+  await it("should exercise the copied sources, local policy and typed API in a fresh storefront", () => {
     using app = makeConsumer();
     app.installDependencies();
     app.copy();
@@ -184,7 +195,9 @@ describe("copying the checker", () => {
         "} });",
       ].join("\n"),
     );
-    app.configure('import { cart } from "./cart.ts";\n' + local.replace("rules: [],", "rules: [cart],"));
+    app.configure(
+      `import { cart } from "./cart.ts";\n${local.replace("rules: [],", "rules: [cart],")}`,
+    );
     app.write(
       `${directory}/report.ts`,
       [
@@ -234,7 +247,7 @@ describe("copying the checker", () => {
     assert.match(invalid.stderr, /project\.ts\.rules\.maxParameter/);
   });
 
-  it("suggests the right fields, rule kinds, phases and local ids while editing a copy", () => {
+  await it("suggests the right fields, rule kinds, phases and local ids while editing a copy", () => {
     using app = makeConsumer();
     app.copy();
     app.linkDependencies();
@@ -310,7 +323,11 @@ describe("copying the checker", () => {
     using snapshot = api.createSnapshot({ openFiles: [rules, test, project] });
 
     for (const [file, marker, expected] of [
-      [rules, 'kind: "', ["forbid-import", "forbid-global", "keep-private", "require-registration"]],
+      [
+        rules,
+        'kind: "',
+        ["forbid-import", "forbid-global", "keep-private", "require-registration"],
+      ],
       [rules, 'kind: "forbid-import", ', ["from", "target", "members", "message"]],
       [rules, 'kind: "forbid-global", ', ["from", "names", "message"]],
       [rules, 'kind: "require-registration", ', ["registry", "target", "message"]],
@@ -326,7 +343,11 @@ describe("copying the checker", () => {
       [rules, 'reject: { code: "restricted_import", ', ["ruleId", "target", "phase"]],
       [rules, 'allow: { phase: "', ["type", "runtime"]],
       [rules, "imports: [{ ", ["file", "specifier", "phase", "target", "resolution"]],
-      [rules, 'imports: [{  }, { resolution: "', ["source", "external", "missing", "package_export"]],
+      [
+        rules,
+        'imports: [{  }, { resolution: "',
+        ["source", "external", "missing", "package_export"],
+      ],
       [rules, "files({ ", ["under", "role", "only", "except", "basename", "endsWith"]],
       [rules, 'files({ role: "', ["entry", "internal", "test", "support"]],
       [rules, "imports({ ", ["from", "to", "packages", "anyOf", "except", "targetPath"]],
@@ -365,7 +386,10 @@ describe("copying the checker", () => {
       assert.notEqual(position, -1, marker);
       const active = snapshot.getDefaultProjectForFile(file);
       assert.ok(active, file);
-      const completions = active.languageService.getCompletionsAtPosition(file, position + marker.length);
+      const completions = active.languageService.getCompletionsAtPosition(
+        file,
+        position + marker.length,
+      );
       const fields = completions?.entries.map((entry) => entry.name.replace(/\?$/, "")) ?? [];
 
       if (marker === "defineProject({ ") {
@@ -386,7 +410,9 @@ describe("copying the checker", () => {
       }
 
       if (marker.startsWith('by: "') && marker.endsWith(", ")) {
-        const options = fields.filter((name) => ["groups", "stopAt", "layers", "standalone"].includes(name));
+        const options = fields.filter((name) =>
+          ["groups", "stopAt", "layers", "standalone"].includes(name),
+        );
         assert.deepEqual(
           options.filter((name) => !expected.some((key) => key === name)),
           [],
@@ -395,12 +421,15 @@ describe("copying the checker", () => {
       }
 
       for (const key of expected) {
-        assert.ok(fields.includes(key), `Expected ${key} after ${marker}. Received ${fields.join(", ")}.`);
+        assert.ok(
+          fields.includes(key),
+          `Expected ${key} after ${marker}. Received ${fields.join(", ")}.`,
+        );
       }
     }
   });
 
-  it("typechecks rule definitions and their test cases in the copied project", () => {
+  await it("typechecks rule definitions and their test cases in the copied project", () => {
     using app = makeConsumer();
     app.copy();
     app.linkDependencies();
@@ -448,8 +477,13 @@ describe("copying the checker", () => {
         'defineRules("require-registration", { "cart/run": { target: "mod", registry: "src/app.ts", message: "Load it." } });',
       ].join("\n"),
     );
-    const errors = app.run({ args: ["node_modules/typescript/bin/tsc", "-p", directory], exit: 2 }).stdout;
-    const lines = [...errors.matchAll(/invalid\.test\.ts\((\d+),/g)].map((match) => Number(match[1]));
+    const errors = app.run({
+      args: ["node_modules/typescript/bin/tsc", "-p", directory],
+      exit: 2,
+    }).stdout;
+    const lines = [...errors.matchAll(/invalid\.test\.ts\((\d+),/g)].map((match) =>
+      Number(match[1]),
+    );
 
     assert.deepEqual(
       [...new Set(lines)],
@@ -458,7 +492,7 @@ describe("copying the checker", () => {
     );
   });
 
-  it("checks paths, conditions, message contexts and explicit execution at authoring time", () => {
+  await it("checks paths, conditions, message contexts and explicit execution at authoring time", () => {
     using app = makeConsumer();
     app.copy();
     app.linkDependencies();
@@ -616,17 +650,21 @@ describe("copying the checker", () => {
     app.run({ args: ["node_modules/typescript/bin/tsc", "-p", directory] });
   });
 
-  it("runs the module conventions from the guide in a new project with the published examples", () => {
+  await it("runs the module conventions from the guide in a new project with the published examples", () => {
     using app = makeConsumer();
     app.copy();
     app.linkDependencies();
 
     const readme = app.read(`${directory}/README.md`);
-    const definition = readme.match(/## Conventions and invariants[\s\S]*?```ts\n([\s\S]*?)```/)?.[1];
+    const definition = readme.match(
+      /## Conventions and invariants[\s\S]*?```ts\n([\s\S]*?)```/,
+    )?.[1];
     assert.ok(definition);
     assert.equal(
       definition,
-      app.read(`${directory}/examples/conventions.ts`).replaceAll('"../definitions/', '"./definitions/'),
+      app
+        .read(`${directory}/examples/conventions.ts`)
+        .replaceAll('"../definitions/', '"./definitions/'),
     );
     app.configure(definition);
     const test = app
@@ -649,7 +687,7 @@ describe("copying the checker", () => {
     assert.equal(result.sources[1].role, "internal");
   });
 
-  it("runs the first boundary test before an application or Git repo exists", () => {
+  await it("runs the first boundary test before an application or Git repo exists", () => {
     using app = makeConsumer();
     const copy = app.copy();
     assert.match(copy.stdout, /DECISIONS\.md/);
@@ -673,7 +711,7 @@ describe("copying the checker", () => {
     assert.match(failed.stdout + failed.stderr, /private_import/);
   });
 
-  it("catches an unregistered runtime group and a broken alias even when the real app stays clean", () => {
+  await it("catches an unregistered runtime group and a broken alias even when the real app stays clean", () => {
     using app = makeConsumer();
     app.copy();
     app.linkDependencies();
@@ -700,7 +738,7 @@ describe("copying the checker", () => {
     assert.match(missing.stdout + missing.stderr, /not registered/);
 
     app.configure(
-      'import { runtime } from "./rules/runtime.ts";\n' + starter.replace("rules: []", "rules: [runtime]"),
+      `import { runtime } from "./rules/runtime.ts";\n${starter.replace("rules: []", "rules: [runtime]")}`,
     );
     assert.equal(app.check(["--json"]).stdout, before);
     app.run({ args: ["node_modules/typescript/bin/tsc", "-p", directory] });
@@ -723,13 +761,15 @@ describe("copying the checker", () => {
     assert.match(broken.stdout + broken.stderr, /Unexpected import/);
   });
 
-  it("proves a repair and a missing protection before recording debt, then tests the return", () => {
+  await it("proves a repair and a missing protection before recording debt, then tests the return", () => {
     using app = makeConsumer();
     app.copy();
     app.linkDependencies();
 
     const guide = app.read(`${directory}/ADOPTION.md`);
-    const [snippet, extraCases, reversal] = [...guide.matchAll(/```ts\n([\s\S]*?)```/g)].map((hit) => hit[1]);
+    const [snippet, extraCases, reversal] = [...guide.matchAll(/```ts\n([\s\S]*?)```/g)].map(
+      (hit) => hit[1],
+    );
     assert.ok(snippet && extraCases && reversal);
     const test = `${directory}/adoption.test.ts`;
     app.write(test, snippet);
@@ -740,14 +780,18 @@ describe("copying the checker", () => {
     app.write("src/catalog/format.ts", 'export function format() { return ""; }');
     app.write("src/other/format.ts", 'export function format() { return ""; }');
 
-    const run = (exit = 0) => app.run({ args: ["--test", "--test-reporter=tap", test], exit }).stdout;
+    const run = (exit = 0) =>
+      app.run({ args: ["--test", "--test-reporter=tap", test], exit }).stdout;
     const registered = app.read(policy);
     const disabled = registered.replace("noLintDisable: true", "noLintDisable: false");
     const before = app.check(["--json"], 1).stdout;
     assert.match(run(), /# pass 2\b/);
     app.configure(disabled);
     const missing = run(1);
-    assert.match(missing, /Expected a new \[lint_disable\] in src\/catalog\/format\.ts\. Added none/);
+    assert.match(
+      missing,
+      /Expected a new \[lint_disable\] in src\/catalog\/format\.ts\. Added none/,
+    );
     assert.match(missing, /# fail 1\b/);
     app.configure(registered);
     assert.match(run(), /# pass 2\b/);
@@ -762,7 +806,10 @@ describe("copying the checker", () => {
     assert.match(run(1), /repair introduced \[private_import\].*src\/other\/format\.ts/);
 
     // A project with existing suppressions can also try a duplicate and a substitution.
-    const suppressed = original.replace("console.log", "// eslint-disable-next-line no-console\nconsole.log");
+    const suppressed = original.replace(
+      "console.log",
+      "// eslint-disable-next-line no-console\nconsole.log",
+    );
     app.write(file, suppressed);
     const expanded = snippet.replace("\n  ],", `\n${extraCases}  ],`);
     app.write(test, expanded);
@@ -790,7 +837,7 @@ describe("copying the checker", () => {
     assert.match(app.check(["--ratchet"], 1).stdout, /file_cycle/);
   });
 
-  it("tests every real app in the guide, including a new deployment or a lost mapping", () => {
+  await it("tests every real app in the guide, including a new deployment or a lost mapping", () => {
     using app = makeConsumer();
     app.copy();
     app.linkDependencies();
@@ -804,11 +851,13 @@ describe("copying the checker", () => {
     const runtime = app.read(`${directory}/examples/runtime.ts`);
     app.write(rule, runtime);
     app.configure(
-      'import { runtime } from "./rules/runtime.ts";\n' +
-        app.read(policy).replace("rules: []", "rules: [runtime]"),
+      `import { runtime } from "./rules/runtime.ts";\n${app
+        .read(policy)
+        .replace("rules: []", "rules: [runtime]")}`,
     );
     const alias = JSON.stringify({ compilerOptions: { paths: { "~/*": ["./src/*"] } } });
-    const run = (exit = 0) => app.run({ args: ["--test", "--test-reporter=tap", test], exit }).stdout;
+    const run = (exit = 0) =>
+      app.run({ args: ["--test", "--test-reporter=tap", test], exit }).stdout;
 
     mkdirSync(join(app.root, "apps"));
     assert.match(run(1), /at least one adoption case/);
@@ -833,7 +882,10 @@ describe("copying the checker", () => {
     app.run({ args: ["node_modules/typescript/bin/tsc", "-p", directory] });
     assert.equal(app.check(["--json"]).stdout, before);
 
-    app.write(rule, runtime.replace("browserFiles = files({", 'browserFiles = files({ under: "apps/admin",'));
+    app.write(
+      rule,
+      runtime.replace("browserFiles = files({", 'browserFiles = files({ under: "apps/admin",'),
+    );
     const partial = run(1);
     assert.match(partial, /# fail 2\b/);
     assert.match(partial, /browser\/no-server.*apps\/store\/src\/entry.client/);
@@ -849,7 +901,7 @@ describe("copying the checker", () => {
     assert.match(run(1), /Cannot edit apps\/kiosk\/src\/entry.client.tsx/);
   });
 
-  it("runs the layout and test guides against a copy without Git", () => {
+  await it("runs the layout and test guides against a copy without Git", () => {
     using app = makeConsumer();
     app.copy();
     app.linkDependencies();
@@ -882,12 +934,15 @@ describe("copying the checker", () => {
     assert.match(stale.stdout + stale.stderr, /Unexpected owner/);
   });
 
-  it("runs the first local rule from the authoring guide and catches a missing registration", () => {
+  await it("runs the first local rule from the authoring guide and catches a missing registration", () => {
     using app = makeConsumer();
     app.copy();
     app.linkDependencies();
 
-    const guide = app.read(`${directory}/AUTHORING.md`).split("## Add a rule")[1]?.split("## Choose")[0];
+    const guide = app
+      .read(`${directory}/AUTHORING.md`)
+      .split("## Add a rule")[1]
+      ?.split("## Choose")[0];
     assert.ok(guide);
     const snippets = [...guide.matchAll(/```ts\n([\s\S]*?)```/g)].map((hit) => hit[1]);
     const [project, test] = snippets;
@@ -903,7 +958,7 @@ describe("copying the checker", () => {
     assert.match(failed.stdout + failed.stderr, /not registered/);
   });
 
-  it("runs both selector guide snippets with the published layout and a fresh Git inventory", () => {
+  await it("runs both selector guide snippets with the published layout and a fresh Git inventory", () => {
     using app = makeConsumer();
     app.copy();
     app.linkDependencies();
@@ -949,7 +1004,9 @@ describe("copying the checker", () => {
     app.run({ args: ["node_modules/typescript/bin/tsc", "-p", directory] });
     app.run({ args: ["--test", `${directory}/rules/example.test.ts`] });
 
-    const env = Object.fromEntries(Object.entries(process.env).filter(([key]) => !key.startsWith("GIT_")));
+    const env = Object.fromEntries(
+      Object.entries(process.env).filter(([key]) => !key.startsWith("GIT_")),
+    );
     execFileSync("git", ["init", "--quiet"], { cwd: app.root, env });
     app.write("api/cart/store/read.ts", 'import "driver";');
     app.write("tools/other.ts", "export const name = 'tool';");
@@ -967,7 +1024,7 @@ describe("copying the checker", () => {
     assert.equal(external.sources[0].file, `${directory}/other.ts`);
   });
 
-  it("runs the portable module, consumer, declaration and CLI examples in a new ESM project", () => {
+  await it("runs the portable module, consumer, declaration and CLI examples in a new ESM project", () => {
     using app = makeConsumer();
     app.copy();
     app.linkDependencies();
@@ -994,7 +1051,9 @@ describe("copying the checker", () => {
     );
 
     app.run({ args: ["node_modules/typescript/bin/tsc", "-p", directory] });
-    app.run({ args: ["--test", `${directory}/rules/paint.test.ts`, `${directory}/rules/types.test.ts`] });
+    app.run({
+      args: ["--test", `${directory}/rules/paint.test.ts`, `${directory}/rules/types.test.ts`],
+    });
     app.check();
     app.write("src/editor/tool.ts", 'import "../paint/brush.js";');
     const { stdout } = app.run({ args: [command, "--json"], exit: 1 });
@@ -1030,7 +1089,7 @@ describe("copying the checker", () => {
     }
   });
 
-  it("should preserve workspace and registry checks when the report is scoped", () => {
+  await it("should preserve workspace and registry checks when the report is scoped", () => {
     using app = makeConsumer();
     app.copy();
     app.linkDependencies();
@@ -1058,7 +1117,7 @@ describe("copying the checker", () => {
 
     const report = JSON.parse(app.check(["--json", "apps/editor/src/font"], 1).stdout);
 
-    assert.deepEqual(report.issues.map((issue: { code: string }) => issue.code).sort(), [
+    assert.deepEqual(report.issues.map((issue: { code: string }) => issue.code).toSorted(), [
       "missing_registration",
       "package_boundary",
     ]);

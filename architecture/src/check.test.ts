@@ -17,8 +17,8 @@ function readReport(output: string) {
   return ReportSchema.parse(JSON.parse(output));
 }
 
-describe("source checker", () => {
-  it("should explain setup even before the project has installed dev dependencies", () => {
+await describe("source checker", async () => {
+  await it("should explain setup even before the project has installed dev dependencies", () => {
     using app = makeConsumer();
     const copy = app.copy();
     assert.match(copy.stdout, /DECISIONS\.md/);
@@ -31,7 +31,7 @@ describe("source checker", () => {
     assert.match(missing.stderr, /TypeScript.*Zod/);
   });
 
-  it("should reject an empty application even with the checker present and check its own sources on request", () => {
+  await it("should reject an empty application even with the checker present and check its own sources on request", () => {
     using app = makeChecker();
 
     assert.match(app.check([], 2).stderr, /src\/.*\/contract\.ts/);
@@ -43,9 +43,12 @@ describe("source checker", () => {
     assert.equal(report.reviews, undefined);
   });
 
-  it("should exclude only this checker and catch any application importing it", () => {
+  await it("should exclude only this checker and catch any application importing it", () => {
     using app = makeChecker();
-    app.write("tools/architecture-extra/run.ts", 'import "../architecture/engine/inspect.public.ts";');
+    app.write(
+      "tools/architecture-extra/run.ts",
+      'import "../architecture/engine/inspect.public.ts";',
+    );
     app.write("src/app/run.ts", 'import "../../tools/architecture/project.ts";');
     app.write("tools/other/BadName.ts", "throw Error('Never execute inspected code');");
 
@@ -56,7 +59,9 @@ describe("source checker", () => {
     );
 
     app.configure(
-      app.read("tools/architecture/project.ts").replace("// kebabCasePaths: true", "kebabCasePaths: true"),
+      app
+        .read("tools/architecture/project.ts")
+        .replace("// kebabCasePaths: true", "kebabCasePaths: true"),
     );
     const report = readReport(app.check(["--json"], 1).stdout);
 
@@ -69,7 +74,7 @@ describe("source checker", () => {
     ]);
   });
 
-  it("should keep its own policy when scanning another root and never load that project's modules", () => {
+  await it("should keep its own policy when scanning another root and never load that project's modules", () => {
     using app = makeChecker();
     using subject = makeProject({
       "tools/architecture/project.ts": 'throw new Error("Untrusted project code");',
@@ -87,7 +92,7 @@ describe("source checker", () => {
     assert.match(app.check(["--allow-wiring", "one.ts=two.ts"], 2).stderr, /Unknown option/);
   });
 
-  it("should report incoming imports, keep the full graph and reject missing or escaping scopes", () => {
+  await it("should report incoming imports, keep the full graph and reject missing or escaping scopes", () => {
     using app = makeChecker();
     app.write("src/agenda/read.ts", 'import "../dates/contract.js";');
     app.write("src/dates/contract.ts", "export interface Day {}");
@@ -108,7 +113,7 @@ describe("source checker", () => {
     assert.match(app.check(["../"], 2).stderr, /outside the project/);
   });
 
-  it("should explain selected owners without losing errors from incoming imports", () => {
+  await it("should explain selected owners without losing errors from incoming imports", () => {
     using app = makeChecker();
     app.write("src/catalog/contract.ts", "");
     app.write("src/catalog/service.ts", "");
@@ -129,20 +134,29 @@ describe("source checker", () => {
     assert.equal(report.sources[0].file, "src/composition/main.ts");
     assert.equal(report.sources[0].composition, "src/composition");
     assert.equal(report.issues[0].code, "private_import");
-    assert.match(app.check(["--explain", "src/composition"], 1).stdout, /service wiring in src\/composition/);
+    assert.match(
+      app.check(["--explain", "src/composition"], 1).stdout,
+      /service wiring in src\/composition/,
+    );
   });
 
-  it("should block public aliases and cycles even with a scope on only one feature", () => {
+  await it("should block public aliases and cycles even with a scope on only one feature", () => {
     using app = makeChecker();
-    app.write("src/one/contract.ts", 'import { send } from "../two/contract.ts"; export const post = send;');
+    app.write(
+      "src/one/contract.ts",
+      'import { send } from "../two/contract.ts"; export const post = send;',
+    );
     app.write("src/two/contract.ts", 'import "../one/contract.ts"; export function send() {}');
 
     const report = readReport(app.check(["--json", "src/one"], 1).stdout);
 
-    assert.deepEqual(report.issues.map(({ code }) => code).sort(), ["file_cycle", "public_forward"]);
+    assert.deepEqual(report.issues.map(({ code }) => code).toSorted(), [
+      "file_cycle",
+      "public_forward",
+    ]);
   });
 
-  it("should keep review-only checks successful and run coding rules from the start", () => {
+  await it("should keep review-only checks successful and run coding rules from the start", () => {
     using app = makeChecker();
     app.write("src/search/observe.ts", "observe((item, index, list) => item);");
     app.write("src/search/filters.ts", "function select(a, b, c) {}");
@@ -152,13 +166,17 @@ describe("source checker", () => {
 
     assert.match(review.stdout, /Review: src\/search\/observe.ts:1:9 \[max_parameters\]/);
     assert.match(review.stdout, /Found 0 violations/);
-    assert.deepEqual(full.issues, [{ file: "src/search/filters.ts", code: "max_parameters", line: 1 }]);
-    assert.deepEqual(full.reviews, [{ file: "src/search/observe.ts", code: "max_parameters", line: 1 }]);
+    assert.deepEqual(full.issues, [
+      { file: "src/search/filters.ts", code: "max_parameters", line: 1 },
+    ]);
+    assert.deepEqual(full.reviews, [
+      { file: "src/search/observe.ts", code: "max_parameters", line: 1 },
+    ]);
   });
 });
 
-describe("project.ts", () => {
-  it("should suggest the exact resolved pair only for wiring and keep all other imports private", () => {
+await describe("project.ts", async () => {
+  await it("should suggest the exact resolved pair only for wiring and keep all other imports private", () => {
     using app = makeChecker();
     app.write(
       "src/composition/main.ts",
@@ -196,13 +214,19 @@ describe("project.ts", () => {
     ]);
   });
 
-  it("should respect inherited permissions and strict public type settings", () => {
+  await it("should respect inherited permissions and strict public type settings", () => {
     using app = makeChecker();
-    app.write("src/composition/main.ts", 'import "../orders/service.js";\nimport "../orders/other.js";');
+    app.write(
+      "src/composition/main.ts",
+      'import "../orders/service.js";\nimport "../orders/other.js";',
+    );
     app.write("src/orders/service.ts", "");
     app.write("src/orders/other.ts", "");
     app.write("src/orders/row.ts", "export interface Row {}");
-    app.write("src/orders/contract.ts", 'import type { Row } from "./row.js"; export type Item = Row;');
+    app.write(
+      "src/orders/contract.ts",
+      'import type { Row } from "./row.js"; export type Item = Row;',
+    );
 
     const normal = readReport(app.check(["--json"], 1).stdout);
     assert.deepEqual(
@@ -227,7 +251,7 @@ describe("project.ts", () => {
     );
   });
 
-  it("keeps dynamic reviews visible in text, compact output and JSON without weakening exit codes", () => {
+  await it("keeps dynamic reviews visible in text, compact output and JSON without weakening exit codes", () => {
     using app = makeChecker();
     const file = "src/paint/preview.ts";
     const reason = "Check that the theme comes from the current build.";
@@ -272,7 +296,7 @@ describe("project.ts", () => {
     assert.match(invalid.stderr, /project\.ts\.conventions\.reviewDynamicImports/);
   });
 
-  it("should respect inherited overrides and keep non-blocking reviews separate", () => {
+  await it("should respect inherited overrides and keep non-blocking reviews separate", () => {
     using app = makeChecker();
     app.write("src/orders/workflow.public.ts", "fetch('/prices');");
     app.write("src/orders/pipe.ts", "[1].forEach((value, index, list) => list[index] = value);");
@@ -297,7 +321,7 @@ describe("project.ts", () => {
     assert.match(app.check(["src/orders/pipe.ts"]).stdout, /Review: src\/orders\/pipe\.ts/);
   });
 
-  it("should return exit 2 even when a rejected promise is supplied as a synchronous value", () => {
+  await it("should return exit 2 even when a rejected promise is supplied as a synchronous value", () => {
     using app = makeChecker();
     app.write("src/main.ts", 'import "external";');
 
@@ -323,7 +347,7 @@ describe("project.ts", () => {
     }
   });
 
-  it("should trace outgoing resolutions separately from the affected files and issues", () => {
+  await it("should trace outgoing resolutions separately from the affected files and issues", () => {
     using app = makeChecker();
     app.write("src/orders/use.ts", 'import "catalog/service";\nimport type { T } from "lib";');
     app.write("src/catalog/service.ts", 'import "other";');
@@ -336,17 +360,22 @@ describe("project.ts", () => {
     assert.equal("sources" in external, false);
     assert.equal(external.imports, 3);
     assert.deepEqual(
-      external.dependencies.map((d: { phase: string; resolution: string; target: string | null }) => [
-        d.phase,
-        d.resolution,
-        d.target,
-      ]),
+      external.dependencies.map(
+        (d: { phase: string; resolution: string; target: string | null }) => [
+          d.phase,
+          d.resolution,
+          d.target,
+        ],
+      ),
       [
         ["runtime", "external", null],
         ["type", "external", null],
       ],
     );
-    assert.match(app.check(trace).stdout, /\[runtime\/external\] "catalog\/service" -> \(no project file\)/);
+    assert.match(
+      app.check(trace).stdout,
+      /\[runtime\/external\] "catalog\/service" -> \(no project file\)/,
+    );
 
     app.write(
       "tsconfig.json",
@@ -370,7 +399,7 @@ describe("project.ts", () => {
     assert.deepEqual(discovery.issues, mapped.issues);
   });
 
-  it("should locate a misspelled file exception in the local project", () => {
+  await it("should locate a misspelled file exception in the local project", () => {
     using app = makeChecker();
     app.configure(
       [
@@ -384,7 +413,7 @@ describe("project.ts", () => {
     assert.match(result.stderr, /project\.ts.*basname.*basename[\s\S]*except\[1\]/);
   });
 
-  it("should reject invalid policies before reading broken application source", () => {
+  await it("should reject invalid policies before reading broken application source", () => {
     using app = makeChecker();
     app.write("src/main.ts", "invalid = ;");
 
@@ -405,7 +434,10 @@ describe("project.ts", () => {
         /project\.ts\.extends\[0\]\.rules\.imports\[0\]\.target.*synchronous/,
       ],
       ["export default { allowWiring: async () => false };", /synchronous/],
-      ["export default { allowWiring: [{ from: 'a.ts', to: 'src/*.ts' }] };", /allowWiring\[0\]\.to/],
+      [
+        "export default { allowWiring: [{ from: 'a.ts', to: 'src/*.ts' }] };",
+        /allowWiring\[0\]\.to/,
+      ],
     ] as const) {
       app.configure(source);
       const result = app.check(["--json"], 2);

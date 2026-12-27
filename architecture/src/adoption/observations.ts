@@ -1,6 +1,13 @@
 import { hash } from "node:crypto";
 
-import type { CyclicImport, Evidence, Forward, Issue, Report, Selection } from "../engine/model/contract.ts";
+import type {
+  CyclicImport,
+  Evidence,
+  Forward,
+  Issue,
+  Report,
+  Selection,
+} from "../engine/model/contract.ts";
 import type { Entry, Observation } from "./contract.ts";
 import { getSubjectKey } from "../engine/model/contract.ts";
 
@@ -22,7 +29,9 @@ function getMembers(selections: readonly Selection[]) {
     unique.set(JSON.stringify(member), member);
   }
 
-  return [...unique].sort(([a], [b]) => (a < b ? -1 : a === b ? 0 : 1)).map(([, member]) => member);
+  return [...unique]
+    .toSorted(([a], [b]) => (a < b ? -1 : a === b ? 0 : 1))
+    .map(([, member]) => member);
 }
 
 function getFinding({
@@ -86,7 +95,8 @@ export function collectObservations(report: Report, evidence: Evidence): Observa
     const site = { file, line, column, issue };
     const bindings = evidence.aliases.get(issue);
     const dependency = evidence.imports.get(issue);
-    const matches = dependency && issue.code === "restricted_import" && evidence.restricted.get(dependency);
+    const matches =
+      dependency && issue.code === "restricted_import" && evidence.restricted.get(dependency);
 
     // One import statement can have distinct type and runtime edges, or several forbidden members.
     if (bindings?.length) {

@@ -9,10 +9,12 @@ import { describeDiscovery } from "./output.ts";
 const client = "src/shop/entry.client.tsx";
 const server = "src/shop/load.server.ts";
 
-describe("decisions before writing project rules", () => {
-  it("uses the same evidence for a clean project with and without a runtime rule", () => {
+await describe("decisions before writing project rules", async () => {
+  await it("uses the same evidence for a clean project with and without a runtime rule", () => {
     using app = makeProject({
-      "tsconfig.json": JSON.stringify({ compilerOptions: { paths: { "shop/*": ["./src/shop/*"] } } }),
+      "tsconfig.json": JSON.stringify({
+        compilerOptions: { paths: { "shop/*": ["./src/shop/*"] } },
+      }),
       ".format.cjs": "",
       "src/shop/contract.ts": "",
       [client]: 'import type { Order } from "shop/load.server";',
@@ -47,7 +49,7 @@ describe("decisions before writing project rules", () => {
     assert.equal(guarded.inspect(options).issues[0]?.code, "restricted_import");
   });
 
-  it("asks about the exact startup pair without granting access to a neighbor", () => {
+  await it("asks about the exact startup pair without granting access to a neighbor", () => {
     const from = "src/composition/start.ts";
     const to = "src/catalog/service.ts";
     const source = 'import "../catalog/service.js";';
@@ -70,7 +72,7 @@ describe("decisions before writing project rules", () => {
     assert.equal(next.decisions.find((d) => d.topic === "ownership")?.consumer, neighbor);
   });
 
-  it("keeps startup approvals separate from feature callers of the same private service", () => {
+  await it("keeps startup approvals separate from feature callers of the same private service", () => {
     const load = 'import "../catalog/service.js";';
     const startup = "src/composition/start.ts";
     const caller = "src/shop/shop.ts";
@@ -89,7 +91,7 @@ describe("decisions before writing project rules", () => {
     assert.doesNotMatch(feature.advice, /allowWiring/);
   });
 
-  it("shows a real workspace export separately from the owner's public file convention", () => {
+  await it("shows a real workspace export separately from the owner's public file convention", () => {
     using app = makeProject(makeWorkspace());
     const current = defineProject({}).discover({ root: app.root });
     const resolution = current.decisions.find((d) => d.topic === "resolution");
@@ -104,7 +106,7 @@ describe("decisions before writing project rules", () => {
     assert.deepEqual(current.report.issues, []);
   });
 
-  it("uses the private import as the ownership example and excludes externals from local resolutions", () => {
+  await it("uses the private import as the ownership example and excludes externals from local resolutions", () => {
     using app = makeProject({
       ".format.cjs": "",
       "src/shop/contract.ts": "",
@@ -123,7 +125,7 @@ describe("decisions before writing project rules", () => {
     );
   });
 
-  it("never pairs examples across workspaces, owners, tools, test fixtures or unowned files", () => {
+  await it("never pairs examples across workspaces, owners, tools, test fixtures or unowned files", () => {
     using app = makeProject({
       "package.json": JSON.stringify({ workspaces: ["apps/*"] }),
       "apps/a/package.json": JSON.stringify({ name: "a" }),
@@ -139,7 +141,8 @@ describe("decisions before writing project rules", () => {
       [server]: "",
     });
     const policy = {
-      owner: (file: string) => (file.startsWith("shared/") ? null : file.startsWith("apps/") ? "ui" : "shop"),
+      owner: (file: string) =>
+        file.startsWith("shared/") ? null : file.startsWith("apps/") ? "ui" : "shop",
       isTool: (file: string) => file.includes("/tools/"),
     };
     const options = { root: app.root };
@@ -158,7 +161,7 @@ describe("decisions before writing project rules", () => {
     assert.equal(current.report.dependencies.length, 0);
   });
 
-  it("keeps every candidate in matching workspaces and owners without guessing the actual imports", () => {
+  await it("keeps every candidate in matching workspaces and owners without guessing the actual imports", () => {
     const apps = ["admin", "shop"];
     using app = makeProject({
       "package.json": JSON.stringify({ workspaces: ["apps/*"] }),
@@ -169,10 +172,9 @@ describe("decisions before writing project rules", () => {
       "apps/admin/ui.test.ts": "",
       ...Object.fromEntries(
         apps.flatMap((name) =>
-          ["entry.client.ts", "widget.client.jsx", "api.server.mts", "load.server.cts"].map((file) => [
-            `apps/${name}/${file}`,
-            "",
-          ]),
+          ["entry.client.ts", "widget.client.jsx", "api.server.mts", "load.server.cts"].map(
+            (file) => [`apps/${name}/${file}`, ""],
+          ),
         ),
       ),
     });
@@ -197,7 +199,7 @@ describe("decisions before writing project rules", () => {
     assert.match(text, /each app.*testAdoption/);
   });
 
-  it("bounds text output while keeping every group and source path in JSON", () => {
+  await it("bounds text output while keeping every group and source path in JSON", () => {
     const paths = Array.from({ length: 8 }, (_, i) => `src/area-${i}`);
     using app = makeProject(
       Object.fromEntries(
@@ -218,7 +220,7 @@ describe("decisions before writing project rules", () => {
     assert.match(text, /\+1 in --json/);
   });
 
-  it("counts only parser-confirmed directives and never saves unchecked comments as debt", () => {
+  await it("counts only parser-confirmed directives and never saves unchecked comments as debt", () => {
     using app = makeProject({
       [client]: [
         'const text = "// eslint-disable-next-line";',

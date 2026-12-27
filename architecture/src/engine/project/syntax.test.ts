@@ -4,7 +4,7 @@ import { describe, it } from "node:test";
 import type { Rules } from "../rules/contract.ts";
 import { codingPreset, makeProject } from "../../../test/project/fixture.ts";
 
-describe("global access", () => {
+await describe("global access", async () => {
   const rules = {
     globals: [
       {
@@ -15,7 +15,7 @@ describe("global access", () => {
     ],
   } satisfies Rules;
 
-  it("should trace direct effects, host aliases, destructuring and optional chains", () => {
+  await it("should trace direct effects, host aliases, destructuring and optional chains", () => {
     using project = makeProject({
       "src/basket/load.ts": [
         "const root = globalThis;",
@@ -46,7 +46,7 @@ describe("global access", () => {
     assert.deepEqual(project.scan({ rules, scope: ["src/network"] }).issues, []);
   });
 
-  it("should check default values in binding patterns even when a type import uses the same name", () => {
+  await it("should check default values in binding patterns even when a type import uses the same name", () => {
     using project = makeProject({
       "src/basket/start.ts": [
         "function refresh({ request = fetch }: Config) { return request(); }",
@@ -69,7 +69,7 @@ describe("global access", () => {
     );
   });
 
-  it("should respect imports, local bindings, property names, erased types and cyclic aliases", () => {
+  await it("should respect imports, local bindings, property names, erased types and cyclic aliases", () => {
     using project = makeProject({
       "src/basket/refresh.ts": [
         'import { read as fetch } from "library";',
@@ -88,7 +88,7 @@ describe("global access", () => {
     assert.deepEqual(project.scan({ rules }).issues, []);
   });
 
-  it("should check reserved globals and declarations without blocking unrelated objects", () => {
+  await it("should check reserved globals and declarations without blocking unrelated objects", () => {
     using project = makeProject({
       "src/dashboard/view.ts": [
         "window.shellApi.log();",
@@ -103,7 +103,9 @@ describe("global access", () => {
       ].join("\n"),
     });
 
-    const { issues } = project.scan({ rules: { globals: [{ names: (name) => /^shell[A-Z]/.test(name) }] } });
+    const { issues } = project.scan({
+      rules: { globals: [{ names: (name) => /^shell[A-Z]/.test(name) }] },
+    });
 
     assert.deepEqual(
       issues.map(({ line }) => line),
@@ -111,7 +113,7 @@ describe("global access", () => {
     );
   });
 
-  it("should follow a host receiver captured in a binding pattern", () => {
+  await it("should follow a host receiver captured in a binding pattern", () => {
     using project = makeProject({
       "src/basket/events.ts": [
         "const { navigator: device } = globalThis;",
@@ -129,8 +131,8 @@ describe("global access", () => {
   });
 });
 
-describe("function signatures", () => {
-  it("should review just the handler methods that the actual constructor takes", () => {
+await describe("function signatures", async () => {
+  await it("should review just the handler methods that the actual constructor takes", () => {
     using project = makeProject({
       "src/cache/preview.ts": [
         "new Proxy({ compute(a, b, c) {} }, {});",
@@ -155,7 +157,7 @@ describe("function signatures", () => {
     );
   });
 
-  it("should distinguish direct callbacks, decorated parameters and imported options from local code", () => {
+  await it("should distinguish direct callbacks, decorated parameters and imported options from local code", () => {
     using project = makeProject({
       "src/shell/stream.ts": [
         'import { Transform as Pipe, Writable } from "node:stream";',
@@ -186,7 +188,7 @@ describe("function signatures", () => {
     assert.match(issues[2]?.message ?? "", /^compute takes 3 parameters/);
   });
 
-  it("should review inherited signatures and keep local function types blocking", () => {
+  await it("should review inherited signatures and keep local function types blocking", () => {
     using project = makeProject({
       "src/bus/port.ts": [
         "type Decorate = <T>(a: object, b: string, c: TypedPropertyDescriptor<T>) => void;",
@@ -215,8 +217,8 @@ describe("function signatures", () => {
   });
 });
 
-describe("member and comment syntax", () => {
-  it("should keep every invalid member in marked objects, including two on one line", () => {
+await describe("member and comment syntax", async () => {
+  await it("should keep every invalid member in marked objects, including two on one line", () => {
     using project = makeProject({
       "src/news/contract.ts": [
         "const group = { [marker]: 1, send, getList: list, ...more, [key]: method };",
@@ -238,7 +240,7 @@ describe("member and comment syntax", () => {
     assert.notEqual(issues[0]?.column, issues[1]?.column);
   });
 
-  it("keeps each position in a block of directives and rejects lookalikes after the block", () => {
+  await it("keeps each position in a block of directives and rejects lookalikes after the block", () => {
     const directives = Array.from({ length: 64 }, (_, index) =>
       index % 2 ? "// eslint-disable-next-line" : "/* oxlint-disable */",
     );
@@ -259,7 +261,7 @@ describe("member and comment syntax", () => {
     );
   });
 
-  it("should recognize only real lint directives, including trailing and end-of-file comments", () => {
+  await it("should recognize only real lint directives, including trailing and end-of-file comments", () => {
     using project = makeProject({
       "src/news/render.tsx": [
         'const label = "// eslint-disable-next-line";',

@@ -1,4 +1,11 @@
-import type { Dependency, Evidence, Forward, Issue, Phase, ProjectGraph } from "../model/contract.ts";
+import type {
+  Dependency,
+  Evidence,
+  Forward,
+  Issue,
+  Phase,
+  ProjectGraph,
+} from "../model/contract.ts";
 import type { Arc } from "./contract.ts";
 
 interface Request {
@@ -90,7 +97,14 @@ export function projectOwners(input: ProjectGraph & { readonly evidence?: Eviden
 
         if (owner) {
           if (owner !== start) {
-            arcs.push({ start, end: owner, dependency, phase: request.phase, origin: via, via: relays });
+            arcs.push({
+              start,
+              end: owner,
+              dependency,
+              phase: request.phase,
+              origin: via,
+              via: relays,
+            });
           }
 
           break;

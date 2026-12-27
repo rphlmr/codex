@@ -34,4 +34,10 @@ jobs:
           node-version: ${{ matrix.node }}
           package-manager-cache: false
       - run: npm ci --ignore-scripts
+      - name: Install contributor tools
+        run: npm ci --prefix quality --ignore-scripts
+      - name: Check formatting
+        run: npm --prefix quality run format:check
+      - name: Run type-aware lint with zero warnings
+        run: npm --prefix quality run lint
       - run: npm run verify

@@ -83,7 +83,8 @@ export function readDeclarations(root: string, entries: readonly string[]) {
     const edges = new Map<string, string | undefined>();
     for (const name of references(source.sourceFile)) {
       const result = name.startsWith(".")
-        ? resolver.resolveModuleName(name, dirname(path), ModuleKind.ESNext, { snapshot }).resolvedModule
+        ? resolver.resolveModuleName(name, dirname(path), ModuleKind.ESNext, { snapshot })
+            .resolvedModule
         : undefined;
 
       edges.set(name, result && paths.get(result.resolvedFileName));

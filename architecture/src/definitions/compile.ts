@@ -1,4 +1,9 @@
-import type { GlobalRule, ImportRule, PrivateEntryRule, RegistryRule } from "../engine/rules/contract.ts";
+import type {
+  GlobalRule,
+  ImportRule,
+  PrivateEntryRule,
+  RegistryRule,
+} from "../engine/rules/contract.ts";
 import type { Rule, RuleSet } from "./rules.public.ts";
 import { handleInvalidPromise } from "../engine/config/validation.public.ts";
 import { assertRecord } from "./contract.ts";

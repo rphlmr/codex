@@ -68,9 +68,12 @@ function callback<Output>(name: string, schema: z.ZodType<Output>) {
 
     if (!result.success) {
       handleInvalidPromise(value);
-      throw new Error(`Invalid return value for callback '${name}'. ${z.prettifyError(result.error)}`, {
-        cause: result.error,
-      });
+      throw new Error(
+        `Invalid return value for callback '${name}'. ${z.prettifyError(result.error)}`,
+        {
+          cause: result.error,
+        },
+      );
     }
 
     return result.data;
@@ -178,8 +181,8 @@ function identifyCallbacks<Rule extends { ruleId?: string }>(rule: Rule): Rule {
 
 const FileRulesSchema = z.strictObject({
   kebabCase: z
-    .union([z.boolean(), callback("kebabCase", z.boolean())], {
-      error: "Use a boolean or a synchronous source predicate.",
+    .union([z.boolean(), z.literal("strict"), callback("kebabCase", z.boolean())], {
+      error: 'Use a boolean, "strict" or a synchronous source predicate.',
     })
     .exactOptional(),
   noLintDisable: z.boolean().exactOptional(),
@@ -266,7 +269,9 @@ export function parseOptions(input: unknown) {
 
   if (!result.success) {
     handleInvalidFields(input, result.error);
-    throw new Error(`Invalid project options. ${z.prettifyError(result.error)}`, { cause: result.error });
+    throw new Error(`Invalid project options. ${z.prettifyError(result.error)}`, {
+      cause: result.error,
+    });
   }
 
   return result.data;
@@ -294,7 +299,9 @@ export function parseLayer(input: unknown, path: string) {
             : path;
 
       if (issue.code === "unrecognized_keys") {
-        return issue.keys.map((key) => `Invalid ${label} at ${location}.${key}. Unknown option.`).join("\n");
+        return issue.keys
+          .map((key) => `Invalid ${label} at ${location}.${key}. Unknown option.`)
+          .join("\n");
       }
 
       return `Invalid ${label} at ${location}. ${issue.message}`;

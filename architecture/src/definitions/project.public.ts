@@ -14,7 +14,13 @@ import { inspectConfigured } from "../engine/inspect.public.ts";
 import { compileRules } from "./compile.ts";
 import { ProjectPathSchema, assertRecord, implementationFiles } from "./contract.ts";
 import { listGitFiles } from "./git.public.ts";
-import { gitFixture, inspectBoundRule, inspectInventory, inspectPolicy, readScan } from "./inspection.ts";
+import {
+  gitFixture,
+  inspectBoundRule,
+  inspectInventory,
+  inspectPolicy,
+  readScan,
+} from "./inspection.ts";
 import { prepareLayout } from "./layout.ts";
 import { markedOwners } from "./ownership.public.ts";
 
@@ -22,7 +28,7 @@ interface Coding extends Pick<
   Rules,
   "noLintDisable" | "maxParameters" | "reviewInterface" | "explicitMembers"
 > {
-  /** Check every directory and filename component, with support for framework route segments. */
+  /** Check every path segment. Use "strict" to reject special routing names like [id] and _index. */
   readonly kebabCasePaths?: NonNullable<Rules["kebabCase"]>;
 }
 
@@ -34,18 +40,23 @@ const InventorySchema = z.strictObject({
 /** Both selectors share the complete inventory of the current scan. */
 export interface RuleContext {
   readonly inLayer: InLayer;
-  readonly markedOwners: (options: Parameters<typeof markedOwners>[1]) => ReturnType<typeof markedOwners>;
+  readonly markedOwners: (
+    options: Parameters<typeof markedOwners>[1],
+  ) => ReturnType<typeof markedOwners>;
 }
 
-const migrated = {
-  featuresIn: "layout.ownership with by: 'feature', or layout.extend.featuresIn to add to the defaults",
-  wireServicesIn: "layout.composition, or layout.extend.wireServicesIn to add to the defaults",
-  rootWorkspace: "layout.rootWorkspace",
-  isPublicFile: "layout.publicEntries",
-  isTool: "layout.production",
-  ownership: "layout.ownership",
-  owner: "layout.ownership with the project inventory",
-} as const;
+const migrated = new Map(
+  Object.entries({
+    featuresIn:
+      "layout.ownership with by: 'feature', or layout.extend.featuresIn to add to the defaults",
+    wireServicesIn: "layout.composition, or layout.extend.wireServicesIn to add to the defaults",
+    rootWorkspace: "layout.rootWorkspace",
+    isPublicFile: "layout.publicEntries",
+    isTool: "layout.production",
+    ownership: "layout.ownership",
+    owner: "layout.ownership with the project inventory",
+  }),
+);
 
 interface Policy extends Pick<Architecture, "allowWiring"> {
   /** Omit for starter conventions. Supply a complete layout to replace them, or explicitly extend them. */
@@ -62,10 +73,11 @@ type Inventory =
 /** A project defines the complete graph. Only the caller chooses which findings to report. */
 export type ProjectDefinition = Policy & Inventory & ModuleOptions;
 
-type ProjectInput<Keys extends string, LayoutKeys extends string, Roots extends RootDefinitions> = Checked<
-  ProjectDefinition,
-  Keys
-> & {
+type ProjectInput<
+  Keys extends string,
+  LayoutKeys extends string,
+  Roots extends RootDefinitions,
+> = Checked<ProjectDefinition, Keys> & {
   readonly layout?: Checked<Layout, LayoutKeys> & {
     readonly ownership?: Roots & (Roots extends Ownership ? unknown : never);
   };
@@ -119,10 +131,9 @@ function prepareProject(project: ProjectDefinition) {
   const { files, inventory, layout, coding, rules = [], ...options } = project;
 
   for (const key of Object.keys(options)) {
-    if (Object.hasOwn(migrated, key)) {
-      throw new Error(
-        `Move "${key}" into layout. Use ${migrated[key as keyof typeof migrated]}. See examples/layout.ts.`,
-      );
+    const replacement = migrated.get(key);
+    if (replacement) {
+      throw new Error(`Move "${key}" into layout. Use ${replacement}. See examples/layout.ts.`);
     }
 
     if (key !== "conventions" && key !== "publicTypeAliases" && key !== "allowWiring") {
@@ -163,7 +174,7 @@ function prepareProject(project: ProjectDefinition) {
 
           return ownership.inLayer(names);
         },
-        markedOwners: (options) => markedOwners(implementations, options),
+        markedOwners: (markers) => markedOwners(implementations, markers),
       };
 
       return {
@@ -212,21 +223,27 @@ export function defineProject<
     [gitFixture]: typeof prepared !== "function" && prepared.git,
     inspect(options = {}) {
       if (this !== undefined && this !== project) {
-        throw new Error("Use the original project. Combine rule groups before calling defineProject.");
+        throw new Error(
+          "Use the original project. Combine rule groups before calling defineProject.",
+        );
       }
 
       return project[inspectBoundRule](options, {});
     },
     discover(options = {}) {
       if (this !== undefined && this !== project) {
-        throw new Error("Use the original project. Combine rule groups before calling defineProject.");
+        throw new Error(
+          "Use the original project. Combine rule groups before calling defineProject.",
+        );
       }
 
       return discoverProject(project, options);
     },
     [inspectBoundRule](options, request) {
       if (this !== project) {
-        throw new Error("Use the original project. Combine rule groups before calling defineProject.");
+        throw new Error(
+          "Use the original project. Combine rule groups before calling defineProject.",
+        );
       }
 
       const { root: directory, scope, signal } = readScan(options);

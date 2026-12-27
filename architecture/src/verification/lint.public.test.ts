@@ -29,8 +29,8 @@ function linter(count = 2) {
   });
 }
 
-describe("lint configuration tests", () => {
-  it("verifies the file, diagnostic code, help and exact number of occurrences", () => {
+await describe("lint configuration tests", async () => {
+  await it("verifies the file, diagnostic code, help and exact number of occurrences", () => {
     using app = linter();
     const options = { root: app.root, files };
     verifyLint({ ...options, errors: [expected] });
@@ -45,7 +45,7 @@ describe("lint configuration tests", () => {
     assert.throws(() => verifyLint({ ...options, errors: [] }), /Expected exit 0/);
   });
 
-  it("fails when a file was ignored or the fixture is empty", () => {
+  await it("fails when a file was ignored or the fixture is empty", () => {
     using app = linter(1);
     assert.throws(() => verifyLint({ root: app.root, files, errors: [expected] }), /skipped/);
     assert.throws(() => verifyLint({ files: {}, errors: [] }), /fixture/);

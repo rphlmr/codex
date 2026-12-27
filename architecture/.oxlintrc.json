@@ -1,0 +1,101 @@
+{
+  "$schema": "./quality/node_modules/oxlint/configuration_schema.json",
+  "plugins": [
+    "eslint",
+    "typescript",
+    "unicorn",
+    "oxc",
+    "import",
+    "react",
+    "jsx-a11y",
+    "vitest",
+    "promise"
+  ],
+  "categories": {
+    "correctness": "error",
+    "suspicious": "warn"
+  },
+  "options": {
+    "typeAware": true,
+    "reportUnusedDisableDirectives": "error"
+  },
+  "rules": {
+    "react/react-in-jsx-scope": "off",
+    "import/no-default-export": "off",
+    "import/no-unassigned-import": "off",
+    "import/no-cycle": "off",
+    "import/default": "off",
+    "unicorn/require-post-message-target-origin": "off",
+    "eslint/no-underscore-dangle": "off",
+    "vitest/require-mock-type-parameters": "off",
+    "vitest/valid-expect": [
+      "warn",
+      {
+        "maxArgs": 2
+      }
+    ],
+    "jsx-a11y/prefer-tag-over-role": "warn",
+    "jsx-a11y/no-redundant-roles": [
+      "error",
+      {
+        "ul": ["list"]
+      }
+    ],
+    "jsx-a11y/label-has-associated-control": [
+      "error",
+      {
+        "controlComponents": ["Input", "Switch", "Checkbox", "RadioGroupItem"],
+        "depth": 3
+      }
+    ],
+    "typescript/no-floating-promises": "error",
+    "typescript/no-misused-promises": "error",
+    "typescript/return-await": ["error", "in-try-catch"],
+    "typescript/only-throw-error": "error",
+    "promise/always-return": [
+      "warn",
+      {
+        "ignoreLastCallback": true
+      }
+    ],
+    "promise/valid-params": "off",
+    "typescript/switch-exhaustiveness-check": "error",
+    "typescript/no-explicit-any": "off",
+    "typescript/no-non-null-assertion": "warn",
+    "typescript/consistent-type-imports": "warn",
+    "typescript/consistent-return": "off",
+    "react/exhaustive-deps": "warn",
+    "typescript/prefer-for-of": "warn",
+    "no-param-reassign": "warn",
+    "prefer-template": "warn",
+    "unicorn/filename-case": "warn",
+    "oxc/bad-match-all-arg": "warn",
+    "unicorn/prefer-string-starts-ends-with": "warn",
+    "unicorn/no-new-array": "warn",
+    "unicorn/no-useless-spread": "warn",
+    "promise/no-callback-in-promise": "warn",
+    "vitest/expect-expect": "warn",
+    "vitest/no-conditional-expect": "warn",
+    "vitest/require-to-throw-message": "warn",
+    "vitest/no-standalone-expect": "warn",
+    "typescript/ban-ts-comment": "error",
+    "eslint/no-eval": "error",
+    "eslint/no-new-func": "error",
+    "typescript/restrict-template-expressions": [
+      "error",
+      {
+        "allow": [
+          {
+            "from": "lib",
+            "name": ["Error", "URL", "URLSearchParams"]
+          },
+          {
+            "from": "package",
+            "package": "node",
+            "name": "URLSearchParams"
+          }
+        ]
+      }
+    ]
+  }
+}

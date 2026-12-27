@@ -5,8 +5,8 @@ import type { Arc } from "./contract.ts";
 import { getReachability, makeEdge, vertices } from "../../../test/cycles/fixture.ts";
 import { closeLoop, findCycles } from "./components.ts";
 
-describe("strongly connected components", () => {
-  it("should handle deep acyclic imports without recursive graph traversal", () => {
+await describe("strongly connected components", async () => {
+  await it("should handle deep acyclic imports without recursive graph traversal", () => {
     const arcs = Array.from({ length: 20_000 }, (_, i) =>
       makeEdge({ start: String(i), end: String(i + 1), phase: "runtime" }),
     );
@@ -14,7 +14,7 @@ describe("strongly connected components", () => {
     assert.deepEqual(findCycles(arcs).loops, []);
   });
 
-  it("should retain parallel type and runtime edges when a single witness suffices", () => {
+  await it("should retain parallel type and runtime edges when a single witness suffices", () => {
     const forward = makeEdge({ start: "a", end: "b", phase: "runtime" });
     const back = makeEdge({ start: "b", end: "a", phase: "runtime" });
     const type = makeEdge({ start: "b", end: "a", phase: "type" });
@@ -33,7 +33,7 @@ describe("strongly connected components", () => {
     assert.deepEqual(reduced.components[0]?.internal, [forward, type]);
   });
 
-  it("should agree with transitive closure on every three-vertex graph with runtime and type edges", () => {
+  await it("should agree with transitive closure on every three-vertex graph with runtime and type edges", () => {
     const pairs = vertices.flatMap((start) => vertices.map((end) => ({ start, end })));
 
     for (let mask = 0; mask < 3 ** pairs.length; mask++) {
@@ -54,17 +54,17 @@ describe("strongly connected components", () => {
         [...both].some((id) => id.includes(start) && id.includes(end)),
       );
       const actualArcs = components.flatMap((component) => component.internal);
-      assert.deepEqual(new Set(actualArcs), new Set(cyclic), "cyclic imports in graph " + mask);
+      assert.deepEqual(new Set(actualArcs), new Set(cyclic), `cyclic imports in graph ${mask}`);
       assert.equal(actualArcs.length, cyclic.length);
-      const expected = [...runtime].map((id) => "runtime/" + id);
+      const expected = [...runtime].map((id) => `runtime/${id}`);
 
       for (const id of both) {
         if (!runtime.has(id)) {
-          expected.push("type/" + id);
+          expected.push(`type/${id}`);
         }
       }
 
-      const actual = loops.map((loop) => loop.phase + "/" + [...loop.members].toSorted().join(""));
+      const actual = loops.map((loop) => `${loop.phase}/${[...loop.members].toSorted().join("")}`);
       assert.deepEqual(actual.toSorted(), expected.toSorted(), `graph ${mask}`);
 
       for (const loop of loops) {

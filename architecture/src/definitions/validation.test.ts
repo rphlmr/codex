@@ -6,8 +6,8 @@ import { makeProject } from "../../test/project/fixture.ts";
 import { defineProject, inspectArchitecture } from "./project.public.ts";
 import { defineRules } from "./rules.public.ts";
 
-describe("definition validation", () => {
-  it("only accepts explicit projects or native policy objects, and retains the CLI failure contract", () => {
+await describe("definition validation", async () => {
+  await it("only accepts explicit projects or native policy objects, and retains the CLI failure contract", () => {
     using app = makeChecker();
     app.write("src/orders/start.ts", 'import "wire";');
     const imports = [
@@ -23,10 +23,16 @@ describe("definition validation", () => {
       ["async () => ({})", /plain configuration object/],
       ["() => undefined", /plain configuration object/],
       ["defineProject(() => undefined)", /plain object for project/],
-      ["defineProject(async () => { throw Error('must never run') })", /synchronous project factory/],
+      [
+        "defineProject(async () => { throw Error('must never run') })",
+        /synchronous project factory/,
+      ],
       ["defineProject(() => reject())", /plain object for project/],
       ["{...defineProject({}), rules: []}", /Combine rule groups/],
-      ["defineProject({ coding: { maxParameters: reject(), unknown: reject() } })", /maxParameters/],
+      [
+        "defineProject({ coding: { maxParameters: reject(), unknown: reject() } })",
+        /maxParameters/,
+      ],
       ["defineProject({ rules: reject() })", /rules/],
       ["defineProject({ rules: [reject()] })", /rule group/],
       ["defineProject({ rules: [defineRules({ 'bad/name': reject() })] })", /bad\/name/],
@@ -34,7 +40,10 @@ describe("definition validation", () => {
       ["defineProject({ overrides: [] })", /overrides/],
       ['defineRules("forbid-typo", {})', /Unknown group kind/],
       ['policy({ kind: "keep-private" })', /cart\/no-wire.*group kind/],
-      ['policy({ target: imports({ anyOf: [{ phase: "wrong" }] }) })', /phase.*runtime[\s\S]*anyOf\[0\]/],
+      [
+        'policy({ target: imports({ anyOf: [{ phase: "wrong" }] }) })',
+        /phase.*runtime[\s\S]*anyOf\[0\]/,
+      ],
       [
         'policy({ target: imports({ except: [{ resolution: "package" }] }) })',
         /resolution[\s\S]*except\[0\]/,
@@ -45,8 +54,14 @@ describe("definition validation", () => {
       ['policy({ target: imports({ anyOf: [() => "true"] }) })', /cart\/no-wire.*target.*boolean/],
       ["policy({ from: files({ except: [reject] }) })", /cart\/no-wire.*from.*boolean/],
       ["policy({ target: imports({ from: () => 1 }) })", /cart\/no-wire.*target.*boolean/],
-      ["defineProject({ allowWiring: defineWiring([{from: reject(), to: 'src/orders/start.ts'}]) })", /from/],
-      ["defineProject({ allowWiring: defineWiring([{to:'src/app.ts',resolution:'source'}]) })", /from/],
+      [
+        "defineProject({ allowWiring: defineWiring([{from: reject(), to: 'src/orders/start.ts'}]) })",
+        /from/,
+      ],
+      [
+        "defineProject({ allowWiring: defineWiring([{to:'src/app.ts',resolution:'source'}]) })",
+        /from/,
+      ],
       ["{ allowWiring: [{from: reject(), to: 'src/orders/start.ts'}] }", /allowWiring/],
       [
         "defineProject({ rules: [{x:{kind:'forbid-import', from: files({except: [{under: reject()}]}), target:'x',message:'Fix'}}] })",
@@ -71,7 +86,7 @@ describe("definition validation", () => {
     }
   });
 
-  it("rejects empty or malformed selectors without granting silent exceptions", () => {
+  await it("rejects empty or malformed selectors without granting silent exceptions", () => {
     using app = makeChecker();
     app.write("src/app.ts", 'import "wire";');
     app.configure(
@@ -92,7 +107,7 @@ describe("definition validation", () => {
     assert.equal(JSON.parse(app.check(["--json"]).stdout).imports, 1);
   });
 
-  it("keeps the command and programmatic entry points on the same scan contract", () => {
+  await it("keeps the command and programmatic entry points on the same scan contract", () => {
     using app = makeProject({ "src/main.ts": "" });
     const project = defineProject({});
     const limited = { root: app.root, files: ["src/main.ts"] };
@@ -105,7 +120,7 @@ describe("definition validation", () => {
     assert.equal(project.inspect({ root: app.root }).selected.length, 1);
   });
 
-  it("names errors thrown by a rule callback while retaining the original exception", () => {
+  await it("names errors thrown by a rule callback while retaining the original exception", () => {
     using app = makeProject({ "src/cart/item.ts": 'import "inventory";' });
     const reason = new Error("Cannot determine the catalog.");
     const rules = defineRules({

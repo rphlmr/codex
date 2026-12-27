@@ -5,8 +5,8 @@ import { describe, it } from "node:test";
 
 import { makeProject, makeWorkspace } from "../../../test/project/fixture.ts";
 
-describe("workspace conditions", () => {
-  it("should preserve the importer's Bundler conditions with and without a workspace link", () => {
+await describe("workspace conditions", async () => {
+  await it("should preserve the importer's Bundler conditions with and without a workspace link", () => {
     using project = makeProject({
       ...makeWorkspace(),
       "apps/editor/tsconfig.json": JSON.stringify({
@@ -33,7 +33,7 @@ describe("workspace conditions", () => {
     }
   });
 
-  it("should resolve declarations and executed code independently across workspace links", () => {
+  await it("should resolve declarations and executed code independently across workspace links", () => {
     using project = makeProject({
       ...makeWorkspace(),
       "apps/editor/src/font/use.ts": [
@@ -81,13 +81,15 @@ describe("workspace conditions", () => {
   });
 
   for (const moduleResolution of ["NodeNext", "Bundler"]) {
-    it(`does not load a types-only export through a workspace link under ${moduleResolution}`, () => {
+    await it(`does not load a types-only export through a workspace link under ${moduleResolution}`, () => {
       const module = moduleResolution === "Bundler" ? "ESNext" : "NodeNext";
       const types = "./src/labels/api.ts";
       const runtime = "./src/labels/keys.ts";
       using project = makeProject({
         ...makeWorkspace(),
-        "apps/editor/tsconfig.json": JSON.stringify({ compilerOptions: { module, moduleResolution } }),
+        "apps/editor/tsconfig.json": JSON.stringify({
+          compilerOptions: { module, moduleResolution },
+        }),
         "packages/labels/src/labels/api.ts": "export type Title = string;",
         "packages/labels/package.json": JSON.stringify({
           name: "@studio/labels",
@@ -143,12 +145,14 @@ describe("workspace conditions", () => {
     });
   }
 
-  it("should retain explicit type-only package imports and fail on hidden runtime paths", () => {
+  await it("should retain explicit type-only package imports and fail on hidden runtime paths", () => {
     using project = makeProject({
       "package.json": JSON.stringify({
         type: "module",
         imports: {
-          "#keys": { import: { "types@>=5.0": "./src/vault/contract.ts", default: "./src/vault/key.ts" } },
+          "#keys": {
+            import: { "types@>=5.0": "./src/vault/contract.ts", default: "./src/vault/key.ts" },
+          },
           "#types": { types: "./src/vault/contract.ts" },
         },
       }),
@@ -169,7 +173,7 @@ describe("workspace conditions", () => {
     );
   });
 
-  it("should require an export when importing across the root package boundary", () => {
+  await it("should require an export when importing across the root package boundary", () => {
     using project = makeProject({
       ...makeWorkspace(),
       "packages/labels/src/labels/title.public.ts": "export const title = 'test';",
@@ -188,8 +192,8 @@ describe("workspace conditions", () => {
   });
 });
 
-describe("mixed imports", () => {
-  it("should check both destinations when inline type members and values resolve to different files", () => {
+await describe("mixed imports", async () => {
+  await it("should check both destinations when inline type members and values resolve to different files", () => {
     using project = makeProject({
       "package.json": JSON.stringify({
         type: "module",
@@ -225,12 +229,13 @@ describe("mixed imports", () => {
       ],
     );
     assert.equal(
-      dependencies.filter((edge) => edge.phase === "type" && edge.target === "src/fees/row.ts").length,
+      dependencies.filter((edge) => edge.phase === "type" && edge.target === "src/fees/row.ts")
+        .length,
       3,
     );
   });
 
-  it("should keep test imports forbidden in both conditional targets of a workspace", () => {
+  await it("should keep test imports forbidden in both conditional targets of a workspace", () => {
     using project = makeProject({
       ...makeWorkspace(),
       "apps/editor/src/font/use.ts": 'import { type Title, title } from "@studio/labels";',
@@ -250,10 +255,13 @@ describe("mixed imports", () => {
   });
 });
 
-describe("nested package scopes", () => {
-  it("should respect each source file's nearest import map without creating undeclared workspaces", () => {
+await describe("nested package scopes", async () => {
+  await it("should respect each source file's nearest import map without creating undeclared workspaces", () => {
     const files = {
-      "package.json": JSON.stringify({ type: "module", imports: { "#rules": "./src/billing/contract.ts" } }),
+      "package.json": JSON.stringify({
+        type: "module",
+        imports: { "#rules": "./src/billing/contract.ts" },
+      }),
       "src/package.json": JSON.stringify({
         type: "module",
         imports: { "#rules": { types: "./billing/contract.ts", import: "./billing/calculate.ts" } },
@@ -275,8 +283,8 @@ describe("nested package scopes", () => {
   });
 });
 
-describe("workspace aliases", () => {
-  it("should reject a local alias that substitutes the type entry for the runtime export", () => {
+await describe("workspace aliases", async () => {
+  await it("should reject a local alias that substitutes the type entry for the runtime export", () => {
     using project = makeProject({
       ...makeWorkspace(),
       "apps/editor/tsconfig.json": JSON.stringify({
@@ -289,7 +297,8 @@ describe("workspace aliases", () => {
         name: "@studio/labels",
         exports: { ".": { types: "./src/labels/local.ts", import: "./src/labels/api.ts" } },
       }),
-      "apps/editor/src/font/use.ts": 'import type { Title } from "@studio/labels";\nimport "@studio/labels";',
+      "apps/editor/src/font/use.ts":
+        'import type { Title } from "@studio/labels";\nimport "@studio/labels";',
     });
 
     const { issues } = project.scan();

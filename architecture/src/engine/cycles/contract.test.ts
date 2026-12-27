@@ -4,29 +4,43 @@ import { describe, it } from "node:test";
 import { makeRelays, relayLayout } from "../../../test/cycles/fixture.ts";
 import { makeProject } from "../../../test/project/fixture.ts";
 
-describe("file and feature cycles", () => {
-  it("should trace public type aliases through unowned modules in both modes", () => {
+await describe("file and feature cycles", async () => {
+  await it("should trace public type aliases through unowned modules in both modes", () => {
     using project = makeProject({
       ...makeRelays(),
       "src/features/sound/contract.ts": "export interface Wave<T> { data: T }",
     });
 
-    for (const alias of ["Sound<T> = Wave<T>", "Sound<T = string> = Wave<T>", "Sound = Wave<string>"]) {
+    for (const alias of [
+      "Sound<T> = Wave<T>",
+      "Sound<T = string> = Wave<T>",
+      "Sound = Wave<string>",
+    ]) {
       project.write(
         "shared/media.ts",
         `import type { Wave } from "../src/features/sound/contract.js"; export type ${alias};`,
       );
       for (const publicTypeAliases of ["allow", "forbid"] as const) {
-        const { issues } = project.scan({ ...relayLayout, publicTypeAliases, scope: ["shared/media.ts"] });
+        const { issues } = project.scan({
+          ...relayLayout,
+          publicTypeAliases,
+          scope: ["shared/media.ts"],
+        });
         assert.deepEqual(
           issues.map(({ code, phase, route }) => [code, phase, route]),
-          [["owner_cycle", "type", ["src/features/notes", "src/features/sound", "src/features/notes"]]],
+          [
+            [
+              "owner_cycle",
+              "type",
+              ["src/features/notes", "src/features/sound", "src/features/notes"],
+            ],
+          ],
         );
       }
     }
   });
 
-  it("should find a type cycle through disjoint files even if only a third file of that feature was requested", () => {
+  await it("should find a type cycle through disjoint files even if only a third file of that feature was requested", () => {
     using project = makeProject({ ...makeRelays(), "src/features/notes/other.ts": "" });
 
     const { issues } = project.scan({ ...relayLayout, scope: ["src/features/notes/other.ts"] });
@@ -34,14 +48,19 @@ describe("file and feature cycles", () => {
     assert.equal(issues.length, 1);
     assert.equal(issues[0]?.code, "owner_cycle");
     assert.equal(issues[0]?.phase, "type");
-    assert.deepEqual(issues[0]?.route, ["src/features/notes", "src/features/sound", "src/features/notes"]);
+    assert.deepEqual(issues[0]?.route, [
+      "src/features/notes",
+      "src/features/sound",
+      "src/features/notes",
+    ]);
     assert.equal(issues[0]?.target, "src/features/sound/contract.ts");
     assert.deepEqual(project.scan({ ...relayLayout, scope: ["src/features/video"] }).issues, []);
   });
 
-  it("should not duplicate a file cycle or confuse inline type specifiers with erased imports", () => {
+  await it("should not duplicate a file cycle or confuse inline type specifiers with erased imports", () => {
     using project = makeProject({
-      "src/left/contract.ts": 'import { type Right } from "../right/contract.js"; export interface Left {}',
+      "src/left/contract.ts":
+        'import { type Right } from "../right/contract.js"; export interface Left {}',
       "src/right/contract.ts": 'import "../left/contract.js"; export interface Right {}',
     });
 
@@ -62,7 +81,7 @@ describe("file and feature cycles", () => {
     );
   });
 
-  it("should separate overlapping runtime and type components and provide actual return paths", () => {
+  await it("should separate overlapping runtime and type components and provide actual return paths", () => {
     using project = makeProject({
       "src/red/use.ts": 'import "../blue/contract.js";',
       "src/red/contract.ts": "export interface Red {}",
@@ -84,7 +103,7 @@ describe("file and feature cycles", () => {
     );
   });
 
-  it("should follow default aliases through a single star without connecting unrelated exports", () => {
+  await it("should follow default aliases through a single star without connecting unrelated exports", () => {
     using project = makeProject({
       ...makeRelays(),
       "shared/media.ts": 'export * from "./alias.js";',
@@ -94,13 +113,16 @@ describe("file and feature cycles", () => {
     });
 
     const { issues } = project.scan(relayLayout);
-    project.write("src/features/notes/use.ts", 'import type { Quiet } from "../../../shared/media.js";');
+    project.write(
+      "src/features/notes/use.ts",
+      'import type { Quiet } from "../../../shared/media.js";',
+    );
 
     assert.equal(issues[0]?.code, "owner_cycle");
     assert.deepEqual(project.scan(relayLayout).issues, []);
   });
 
-  it("should respect namespace shadowing, explicit members and ambiguous relay imports", () => {
+  await it("should respect namespace shadowing, explicit members and ambiguous relay imports", () => {
     using project = makeProject(makeRelays());
     const caller = "src/features/notes/use.ts";
     const namespace = 'import type * as Media from "../../../shared/media.js";';
@@ -122,7 +144,7 @@ describe("file and feature cycles", () => {
     assert.equal(project.scan(relayLayout).issues[0]?.code, "ambiguous_owner");
   });
 
-  it("should terminate on recursive re-exports and direct self imports", () => {
+  await it("should terminate on recursive re-exports and direct self imports", () => {
     using project = makeProject({
       "src/features/page/query.ts": 'import type { Doc } from "../../../shared/a.js";',
       "shared/a.ts": 'export { Doc } from "./b.js";',
@@ -138,8 +160,8 @@ describe("file and feature cycles", () => {
   });
 });
 
-describe("re-export provenance", () => {
-  it("should follow only the selected CommonJS property through a renamed destructured binding", () => {
+await describe("re-export provenance", async () => {
+  await it("should follow only the selected CommonJS property through a renamed destructured binding", () => {
     using project = makeProject({
       "src/features/notes/use.ts": 'import { play } from "../../../shared/media.cjs";',
       "src/features/notes/contract.ts": "export interface Note {}",
@@ -157,11 +179,14 @@ describe("re-export provenance", () => {
       report.issues.map(({ code, phase }) => [code, phase]),
       [["owner_cycle", "type"]],
     );
-    project.write("src/features/notes/use.ts", 'import { local } from "../../../shared/media.cjs";');
+    project.write(
+      "src/features/notes/use.ts",
+      'import { local } from "../../../shared/media.cjs";',
+    );
     assert.deepEqual(project.scan(relayLayout).issues, []);
   });
 
-  it("should include a transitively selected relay and follow local names before a named export", () => {
+  await it("should include a transitively selected relay and follow local names before a named export", () => {
     using project = makeProject({
       ...makeRelays(),
       "shared/media.ts": 'export * from "./display.js";',
@@ -180,22 +205,24 @@ describe("re-export provenance", () => {
     }
   });
 
-  it("should ask for a precise dependency when a namespace is re-exported by an owner", () => {
+  await it("should ask for a precise dependency when a namespace is re-exported by an owner", () => {
     using project = makeProject({
       ...makeRelays(),
-      "src/features/notes/use.ts": 'import * as media from "../../../shared/media.js"; export {media};',
+      "src/features/notes/use.ts":
+        'import * as media from "../../../shared/media.js"; export {media};',
     });
 
     assert.equal(project.scan(relayLayout).issues[0]?.code, "ambiguous_owner");
   });
 });
 
-describe("targeted forwarding", () => {
-  it("should detect each selected relay when two aliases converge on one member", () => {
+await describe("targeted forwarding", async () => {
+  await it("should detect each selected relay when two aliases converge on one member", () => {
     using project = makeProject({
       ...makeRelays(),
       "src/features/notes/use.ts": 'import type { A, B } from "../../../shared/media.js";',
-      "shared/media.ts": 'export { Sound as A } from "./one.js"; export { Sound as B } from "./two.js";',
+      "shared/media.ts":
+        'export { Sound as A } from "./one.js"; export { Sound as B } from "./two.js";',
       "shared/one.ts": 'export { Sound } from "../src/features/sound/contract.js";',
       "shared/two.ts": 'export { Sound } from "../src/features/sound/contract.js";',
     });
@@ -209,8 +236,8 @@ describe("targeted forwarding", () => {
   });
 });
 
-describe("cycle evidence", () => {
-  it("should start a type cycle at the selected file even if its own import runs at runtime", () => {
+await describe("cycle evidence", async () => {
+  await it("should start a type cycle at the selected file even if its own import runs at runtime", () => {
     using project = makeProject({
       "index.ts": 'export * from "./model.js"; export * from "./load.js";',
       "model.ts": 'import type { Row } from "./index.js";',
@@ -225,7 +252,7 @@ describe("cycle evidence", () => {
     assert.deepEqual(issues[0]?.route, ["load.ts", "model.ts", "index.ts", "load.ts"]);
   });
 
-  it("should show the erased edge even when a selected runtime loop overlaps a larger type loop", () => {
+  await it("should show the erased edge even when a selected runtime loop overlaps a larger type loop", () => {
     using project = makeProject({
       "src/graph/a.ts": 'import "./b.js";',
       "src/graph/b.ts": 'import "./a.js"; import type { C } from "./c.js";',
@@ -247,7 +274,7 @@ describe("cycle evidence", () => {
     ]);
   });
 
-  it("should report ambiguous exports through a selected intermediate relay", () => {
+  await it("should report ambiguous exports through a selected intermediate relay", () => {
     using project = makeProject({
       ...makeRelays(),
       "shared/media.ts": 'export { Sound } from "./bridge.js";',

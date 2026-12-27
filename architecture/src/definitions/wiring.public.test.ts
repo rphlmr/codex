@@ -52,13 +52,21 @@ testProject(app, {
       at: [{ file: "app/areas/cart/use.ts", line: 1, code: "private_import" }],
     },
     {
-      files: { ...catalog, "app/start/main.ts": 'import "../areas/catalog/adapters/load.test.js";' },
+      files: {
+        ...catalog,
+        "app/start/main.ts": 'import "../areas/catalog/adapters/load.test.js";',
+      },
       at: [{ file: "app/start/main.ts", line: 1, code: "test_import" }],
     },
     {
       files: { ...catalog, "app/start/main.ts": 'import "../areas/catalog/adapters/batch.js";' },
       at: [
-        { file: "app/start/main.ts", line: 1, code: "restricted_import", ruleId: "catalog/keep-batch-local" },
+        {
+          file: "app/start/main.ts",
+          line: 1,
+          code: "restricted_import",
+          ruleId: "catalog/keep-batch-local",
+        },
       ],
     },
   ],

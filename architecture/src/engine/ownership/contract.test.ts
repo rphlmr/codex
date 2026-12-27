@@ -2,10 +2,10 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
 import { makeProject } from "../../../test/project/fixture.ts";
-import { indexSources } from "./contract.ts";
+import { getRole, indexSources } from "./contract.ts";
 
-describe("feature ownership", () => {
-  it("should check product files whose names happen to contain part of a fixture marker", () => {
+await describe("feature ownership", async () => {
+  await it("should check product files whose names happen to contain part of a fixture marker", () => {
     using project = makeProject({
       "src/catalog/service.ts": "",
       "src/sports/latest-fixtures.ts": 'import "../catalog/service.ts";\nfunction show(a, b, c) {}',
@@ -29,7 +29,7 @@ describe("feature ownership", () => {
     );
   });
 
-  it("should isolate siblings immediately and only split a nested feature on a production entry", () => {
+  await it("should isolate siblings immediately and only split a nested feature on a production entry", () => {
     const files = [
       "src/features/photos/contract.ts",
       "src/features/photos/internal/cache.ts",
@@ -55,7 +55,7 @@ describe("feature ownership", () => {
     );
   });
 
-  it("should protect both sides of a parent-child boundary and report incoming calls on a scoped scan", () => {
+  await it("should protect both sides of a parent-child boundary and report incoming calls on a scoped scan", () => {
     using project = makeProject({
       "src/modules/music/play.ts": [
         'import "./audio/mix.public.js";',
@@ -83,7 +83,7 @@ describe("feature ownership", () => {
     assert.equal(project.scan().issues.length, 4);
   });
 
-  it("should support a host convention without making all files at the same depth public", () => {
+  await it("should support a host convention without making all files at the same depth public", () => {
     using project = makeProject({
       "app/desk/jobs/night/run.ts": 'import "../day/start.js";\nimport "../day/entry.js";',
       "app/desk/jobs/day/start.ts": "export const key = 1;",
@@ -100,7 +100,18 @@ describe("feature ownership", () => {
     assert.equal(sources.at(-1)?.owner, "app/desk/jobs/night");
   });
 
-  it("should include incoming private imports when an entry splits a previously private directory", () => {
+  await it("requires an explicit true before granting public access", () => {
+    const file = "src/billing/service.ts";
+    // @ts-expect-error A JavaScript policy can return a truthy string.
+    const role = getRole(file, () => "false");
+    assert.equal(role, "internal");
+    assert.equal(
+      getRole(file, () => true),
+      "entry",
+    );
+  });
+
+  await it("should include incoming private imports when an entry splits a previously private directory", () => {
     using project = makeProject({
       "src/music/use.ts": 'import "./mix/balance.js";',
       "src/music/mix/balance.ts": "export const depth = 1;",
@@ -115,7 +126,7 @@ describe("feature ownership", () => {
     assert.equal(issues[0]?.file, "src/music/use.ts");
   });
 
-  it("should not merge existing owners when a new feature collection appears", () => {
+  await it("should not merge existing owners when a new feature collection appears", () => {
     using project = makeProject({
       "src/orders/list.ts": 'import "../orders-archive/read.js";',
       "src/orders-archive/read.ts": "",
@@ -126,19 +137,22 @@ describe("feature ownership", () => {
     assert.equal(project.scan().issues[0]?.code, "private_import");
   });
 
-  it("should protect plain top-level features without requiring a source directory", () => {
-    using project = makeProject({ "reviews/read.ts": 'import "../authors/key.js";', "authors/key.ts": "" });
+  await it("should protect plain top-level features without requiring a source directory", () => {
+    using project = makeProject({
+      "reviews/read.ts": 'import "../authors/key.js";',
+      "authors/key.ts": "",
+    });
 
     assert.equal(project.scan().issues[0]?.code, "private_import");
   });
 
-  it("should reject an empty owner instead of silently turning off a boundary", () => {
+  await it("should reject an empty owner instead of silently turning off a boundary", () => {
     using project = makeProject({ "src/list/show.ts": "" });
 
     assert.throws(() => project.scan({ owner: () => "" }), /Empty owner for src\/list\/show.ts/);
   });
 
-  it("should retain top-level owners after introducing src or a workspace", () => {
+  await it("should retain top-level owners after introducing src or a workspace", () => {
     using project = makeProject({
       "reader/use.ts": 'import "../author/private.js";',
       "author/private.ts": "export const name = 'example';",
@@ -157,8 +171,8 @@ describe("feature ownership", () => {
     }
   });
 });
-describe("feature directories", () => {
-  it("should extend the default layout without losing siblings, workspaces or nested contracts", () => {
+await describe("feature directories", async () => {
+  await it("should extend the default layout without losing siblings, workspaces or nested contracts", () => {
     const files = [
       "app/areas/cart/price/read.ts",
       "app/areas/cart/print/contract.ts",
@@ -193,7 +207,7 @@ describe("feature directories", () => {
     );
   });
 
-  it("should replace standard directories only on explicit request and retain public file markers", () => {
+  await it("should replace standard directories only on explicit request and retain public file markers", () => {
     const files = [
       "app/areas/cart/items/read.ts",
       "src/catalog/service.ts",
@@ -219,7 +233,7 @@ describe("feature directories", () => {
     assert.equal(layout.get("app/start/main.ts")?.composition, "app/start");
   });
 
-  it("should check incoming imports when an alternative public file creates a nested feature", () => {
+  await it("should check incoming imports when an alternative public file creates a nested feature", () => {
     using project = makeProject({
       "app/areas/catalog/price/api.ts": "export const rate = 1;",
       "app/areas/catalog/price/tax.ts": "export const tax = 2;",
@@ -238,6 +252,9 @@ describe("feature directories", () => {
       report.issues.map(({ code, file, line }) => [code, file, line]),
       [["private_import", "app/areas/catalog/show.ts", 2]],
     );
-    assert.equal(report.sources.find(({ file }) => file.endsWith("/contract.ts"))?.role, "internal");
+    assert.equal(
+      report.sources.find(({ file }) => file.endsWith("/contract.ts"))?.role,
+      "internal",
+    );
   });
 });

@@ -51,7 +51,11 @@ function getLocalBindings(source: ts.SourceFile, edges: ExportsInput["edges"]) {
       }
 
       // Direct require() calls have no import specifier to retain the selected member.
-      if (!item.initializer || !edges.has(item.initializer) || !ts.isObjectBindingPattern(item.name)) {
+      if (
+        !item.initializer ||
+        !edges.has(item.initializer) ||
+        !ts.isObjectBindingPattern(item.name)
+      ) {
         continue;
       }
 
@@ -215,7 +219,9 @@ export function createOriginResolver({ bindings, source, edges }: ExportsInput) 
       } else {
         const dependency = edges.get(cursor);
 
-        return dependency ? { dependency, member: { name: member, phase: dependency.phase } } : null;
+        return dependency
+          ? { dependency, member: { name: member, phase: dependency.phase } }
+          : null;
       }
     }
 

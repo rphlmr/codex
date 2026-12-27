@@ -7,8 +7,8 @@ import { defineProject } from "./project.public.ts";
 import { defineRules } from "./rules.public.ts";
 import { anyFile, files, getTarget, matches, moduleRef, pathsUnder } from "./selectors.public.ts";
 
-describe("file selectors", () => {
-  it("matches exact paths in multiple trees, with reusable role and file exceptions", () => {
+await describe("file selectors", async () => {
+  await it("matches exact paths in multiple trees, with reusable role and file exceptions", () => {
     const allowed = pathsUnder("src/admin", ["open.public.ts", "tasks/view.public.tsx"]);
     const selected = files({
       under: ["src/admin", "src/shop"],
@@ -40,7 +40,7 @@ describe("file selectors", () => {
     assert.throws(() => files({ under: [] }));
   });
 
-  it("should match literal names and suffixes identically as criteria and exceptions", () => {
+  await it("should match literal names and suffixes identically as criteria and exceptions", () => {
     const selected = files({
       under: "app",
       endsWith: [".client.ts", ".client.tsx"],
@@ -60,7 +60,11 @@ describe("file selectors", () => {
       ["app-old/ui/entry.client.tsx", false, true, false],
     ] as const) {
       const source = makeSource({ file, role: "internal" });
-      assert.deepEqual([selected(source), main(source), other(source)], [include, entry, outside], file);
+      assert.deepEqual(
+        [selected(source), main(source), other(source)],
+        [include, entry, outside],
+        file,
+      );
     }
     assert.throws(() => files({ basename: [] }), /basename/);
     assert.throws(() => files({ endsWith: "" }), /endsWith/);
@@ -68,7 +72,7 @@ describe("file selectors", () => {
     assert.throws(() => files({ basename: "*.ts" }), /basename/);
   });
 
-  it("keeps matcher results stable between scans", () => {
+  await it("keeps matcher results stable between scans", () => {
     const check = matches(/^store(?:[A-Z]|$)/);
 
     assert.ok(check("storeClient"));
@@ -78,7 +82,7 @@ describe("file selectors", () => {
     assert.throws(() => matches(/ops/y), /stateful/);
   });
 
-  it("matches complete directories, segments and exceptions without widening a filename", () => {
+  await it("matches complete directories, segments and exceptions without widening a filename", () => {
     using app = makeProject({
       "src/orders/io/operations.public.ts": "",
       "src/orders/io/other-operations.public.ts": "",
@@ -95,8 +99,14 @@ describe("file selectors", () => {
       segment: "io",
       except: ["src/orders/io/sender.ts", { under: "src/orders/io/infra" }],
     };
-    const exact = files({ ...where, except: [...where.except, { basename: "operations.public.ts" }] });
-    const suffix = files({ ...where, except: [...where.except, { endsWith: "operations.public.ts" }] });
+    const exact = files({
+      ...where,
+      except: [...where.except, { basename: "operations.public.ts" }],
+    });
+    const suffix = files({
+      ...where,
+      except: [...where.except, { endsWith: "operations.public.ts" }],
+    });
 
     assert.deepEqual(
       sources.filter(exact).map(({ file }) => file),
@@ -112,13 +122,14 @@ describe("file selectors", () => {
     );
   });
 
-  it("rejects ambiguous patterns and keeps literal route segments", () => {
+  await it("rejects ambiguous patterns and keeps literal route segments", () => {
     assert.throws(() => files({}), /Select a set/);
     assert.throws(() => files({ under: "src/orders/**" }), /literal/);
     assert.throws(() => files({ segment: "orders/io" }), /single path segment/);
     assert.throws(() => files({ except: ["src/orders/io"] }), /extension/);
     assert.throws(
-      () => files({ except: [{ basname: "service.ts" }] } as never),
+      // @ts-expect-error Reject misspelled selector keys in nested exceptions.
+      () => files({ except: [{ basname: "service.ts" }] }),
       /"basname".*basename[\s\S]*except\[0\]/,
     );
     assert.throws(
@@ -129,10 +140,12 @@ describe("file selectors", () => {
   });
 });
 
-describe("module selectors", () => {
-  it("checks resolved paths and the original name even when an alias stops resolving", () => {
+await describe("module selectors", async () => {
+  await it("checks resolved paths and the original name even when an alias stops resolving", () => {
     using app = makeProject({
-      "tsconfig.json": JSON.stringify({ compilerOptions: { paths: { "@shop/read": ["./src/missing.ts"] } } }),
+      "tsconfig.json": JSON.stringify({
+        compilerOptions: { paths: { "@shop/read": ["./src/missing.ts"] } },
+      }),
       "src/orders/read.public.ts": "export const read = 1;",
       "src/cart/use.ts": [
         'import "../orders/read.public.js";',
@@ -153,7 +166,10 @@ describe("module selectors", () => {
     assert.equal(issues.length, 2);
     assert.equal(resolved?.code, "restricted_import");
     assert.equal(resolved.line, 1);
-    assert.equal(resolved.message, "Inject src/orders/read.public.ts. Found ../orders/read.public.js");
+    assert.equal(
+      resolved.message,
+      "Inject src/orders/read.public.ts. Found ../orders/read.public.js",
+    );
     assert.equal(missing?.code, "restricted_import");
     assert.equal(missing.line, 2);
     assert.match(missing.message, /^Inject @shop\/read\./);
