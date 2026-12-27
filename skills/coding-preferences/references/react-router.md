@@ -16,4 +16,4 @@ paths:
   the action and revalidation finish, even when the action throws or is
   aborted, so the outcome reaches only `fetcher.data` and the error boundary.
   When the machine needs the outcome (its data, or success vs failure),
-  implement the save with a direct call to the service instead.
+  call the injected service from the provided actor.

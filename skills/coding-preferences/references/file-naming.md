@@ -16,7 +16,7 @@ even where existing files use another case. Do not rename existing files unless
 asked. The repository's lint configuration takes precedence.
 
 - Lowercase acronyms and keep role suffixes after a dot:
-  `http-client.test.ts`, `auth.contract.ts`.
+  `http-client.test.ts`, `sign-in.public.ts`.
 - Keep names that tools or conventions fix, such as `README.md`, `AGENTS.md`,
   `SKILL.md`, `Dockerfile`, `Package.swift`, and framework routing syntax
   (`$id.tsx`, `_index.tsx`, `[slug]/`, `(group)/`).

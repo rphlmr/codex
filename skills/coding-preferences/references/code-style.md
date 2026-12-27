@@ -12,6 +12,7 @@ paths:
 Write code a person can scan. Apply these rules to new and modified code, even
 where the surrounding code differs. The repository's formatter and lint
 configuration take precedence. Do not reformat unrelated code.
+Fix lint violations without adding ESLint or Oxlint disable comments.
 
 ## Layout
 

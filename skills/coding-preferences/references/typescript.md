@@ -44,8 +44,9 @@ paths:
 
 - Declare exported and top-level functions with `function`. Use arrow
   functions for inline callbacks and short object members.
-- Take an options object, destructured in the signature, once a function needs
-  more than two parameters or any optional one.
+- Destructure an options object when a function needs more than two
+  parameters or any optional one. Preserve signatures required by a
+  framework or external API.
 - Build services as factories: `createSubscriptionService(dependencies)` takes
   a typed `SubscriptionServiceDependencies` object and returns an object of
   named inner functions. Use classes only for errors and stateful resources.
@@ -101,6 +102,6 @@ paths:
   `new RegExp` on external input, wrap only that call and return the fallback.
 - Swallow an error only in best-effort side work whose failure must not break
   the main flow, such as user-supplied callbacks, and log it with context.
-- When one plugin, rule, or batch item fails, isolate it: log it with context,
-  turn it into a result such as an issue or `undefined`, and continue.
+- If a plugin, rule, or batch item fails, report the failure with context
+  and continue independent work. Never report an incomplete check as passing.
 - Use `try/finally` for cleanup or rescheduling that must run either way.

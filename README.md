@@ -340,12 +340,10 @@ French discussions retain familiar English developer terms and borrowed
 words rather than forcing French translations, including "lazy lookups",
 "tests red", "buzz", and "spoiler". Familiar English technical expressions
 stay intact instead of having individual words translated.
-The `coding-preferences` skill groups all six original rule files under
-`skills/coding-preferences/references/`, with their contents and paths metadata
-preserved. Its entrypoint loads only the references relevant to the task.
-Invoke `$coding-preferences` when you want these preferences applied. It does
-not automatically activate during coding or review.
-When invoked, these preferences also supply defaults for new projects.
+
+Invoke [`$coding-preferences`](skills/coding-preferences/SKILL.md) to load
+only the guides relevant to the task. The skill is opt-in and supplies
+defaults for new projects.
 Repository formatter, lint rules, and explicit project requirements take precedence.
 The separate `$state-machines` skill is on demand too: it covers machine-first
 design and identifying implicit transitions, without changing ordinary coding tasks.
