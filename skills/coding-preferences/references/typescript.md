@@ -44,9 +44,12 @@ paths:
 
 - Declare exported and top-level functions with `function`. Use arrow
   functions for inline callbacks and short object members.
-- Destructure an options object when a function needs more than two
-  parameters or any optional one. Preserve signatures required by a
-  framework or external API.
+- For APIs you own, destructure an options object when a function needs more
+  than two parameters or any optional one.
+- Preserve signatures imposed by frameworks and external APIs. Prefer their
+  exported types or let TypeScript infer callback parameters. Derive types from
+  the API when possible, for example with `ReturnType<typeof factory>`,
+  instead of redeclaring the contract.
 - Build services as factories: `createSubscriptionService(dependencies)` takes
   a typed `SubscriptionServiceDependencies` object and returns an object of
   named inner functions. Use classes only for errors and stateful resources.
