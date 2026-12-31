@@ -24,10 +24,6 @@ for a Desktop, CLI and MCP example, or `bretelles presets extend` to share
 local rules. The [architecture index](guides/architecture.md) covers the
 decisions and behavior that need a real caller.
 
-For existing projects, keep the current policy until a migration has been
-verified against real callers and deliberate violations. The [embedded
-checker](architecture/README.md) remains available for earlier installations.
-
 Verify the starter with Node 24.24+ and npm via
 `node --test scripts/test_bretelles.mjs`. It installs the pinned package
 in a temporary project and checks both allowed and rejected changes.
@@ -195,7 +191,11 @@ across all projects, without validation boilerplate, test checklists, or
 verification logs. Checks still run; their details appear only when requested
 or a material limitation needs a brief mention. Explicit requests and required
 repository PR templates take precedence.
-Personal coding preferences, writing skills, and workflows remain opt-in.
+The [architecture guides](guides/architecture.md) apply during planning,
+implementation and review. For coordinated JavaScript and TypeScript
+workflows, follow the [XState v5 guide](guides/xstate-v5.md). Simple values
+and ordinary framework-managed requests stay with their existing owner.
+Personal skills remain opt-in.
 Bundled skills and plugin configuration are left unchanged.
 Commit messages and PR descriptions run in the current chat. An independent
 review delegates only when the user asks for independence or delegation.
@@ -214,9 +214,8 @@ review delegates only when the user asks for independence or delegation.
 | `state-machines` | Design or assess transitions for a requested workflow | Explicit `$state-machines` |
 | `trusted-review` | Review code or fix existing findings with scoped validation | Explicit `$trusted-review` |
 
-The state-machine skill accepts authoritative switches or reducers and existing
-repository patterns. It does not pre-approve a library dependency. Trusted
-Review keeps its evidence standards without requiring an agent, saved report,
+The state-machine skill helps model transitions and assess existing flows.
+Trusted Review keeps its evidence standards without requiring an agent, saved report,
 or fixed report template for every review. Its independent mode uses a fresh
 reviewer and the bundled review procedure when available.
 
@@ -410,7 +409,6 @@ any other `[agents]` settings, then start a new Codex chat to load the cleanup.
 ├── update-config.sh
 ├── sync-skills.sh
 ├── sync-agents-md.sh
-├── architecture/
 ├── codex-usage/
 └── script/build_and_run.sh
 ```

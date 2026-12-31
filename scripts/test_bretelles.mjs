@@ -63,7 +63,11 @@ test("the first-feature guide protects a working caller in a standalone project"
       name,
     );
   }
-  write("src/features/orders/contract.ts", "export const price = 1200;");
+  write("src/features/catalog/price.public.ts", "export function unitPrice() { return 1200; }");
+  write(
+    "src/features/orders/contract.ts",
+    'import { unitPrice } from "../catalog/price.public.ts"; export const price = unitPrice();',
+  );
   write(
     "src/features/orders/quote.public.ts",
     [
@@ -77,17 +81,46 @@ test("the first-feature guide protects a working caller in a standalone project"
   ].join("\n");
   write("src/cli/quote.ts", caller);
   const check = (status) => npm(status, "run", "--silent", "check");
+  const refusal = () => {
+    const output = check(1);
+    assert.doesNotMatch(output, /\n2400\s*$/u);
+    const { issues } = JSON.parse(output);
+    assert.equal(issues.length, 1, output);
+    return issues[0];
+  };
   assert.match(check(0), /\n2400\s*$/u);
   write(
     "src/cli/quote.ts",
     'import { price } from "../features/orders/contract.ts"; console.log(price * 2);',
   );
-  const rejected = check(1);
-  assert.equal(JSON.parse(rejected).issues[0].code, "private_import");
-  assert.doesNotMatch(rejected, /\n2400\s*$/u);
+  assert.equal(refusal().code, "private_import");
   write("src/cli/quote.ts", caller);
+
+  // The return edge is type-only and touches different files, so there is no file cycle.
+  const label = "src/features/catalog/label.public.ts";
+  write(
+    label,
+    [
+      'import type { quote } from "../orders/quote.public.ts";',
+      "export function label(amount: ReturnType<typeof quote>) { return String(amount); }",
+    ].join("\n"),
+  );
+  const cycle = refusal();
+  assert.equal(cycle.code, "owner_cycle");
+  assert.equal(cycle.phase, "type");
+
+  write(
+    label,
+    [
+      'import type { AnyActorRef } from "xstate";',
+      "export function label(actor: AnyActorRef) { return actor.id; }",
+    ].join("\n"),
+  );
+  assert.equal(refusal().ruleId, "workflow/api");
+  write(label, "export function label(amount: number) { return String(amount); }");
+
   write("src/renderer/view.ts", 'import { useEffect as later } from "react";');
-  assert.equal(JSON.parse(check(1)).issues[0].ruleId, "react/no-product-effects");
+  assert.equal(refusal().ruleId, "react/no-product-effects");
   write("src/renderer/view.ts", 'import { useSyncExternalStore } from "react";');
   assert.match(check(0), /\n2400\s*$/u);
 });

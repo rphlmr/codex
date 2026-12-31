@@ -10,9 +10,15 @@ A missing state machine, duplicated helper, naming preference, or simpler
 alternative alone is not a defect or release blocker.
 
 For a changed lifecycle, trace a real caller through the transition and
-effect. Compare with the statechart when available. Check whether a caller
+effect. Compare with the statechart. For coordinated JS/TS workflows check
+that XState v5 owns transitions and effects. Distinguish an existing working
+implementation from a newly introduced custom engine. Check whether a caller
 can bypass a guard, suppress an observation, or apply a stale result. Try
 the nearest invalid case and verify which effect the owner prevents.
+
+For React product changes, check for `useEffect` and wrappers that move a
+workflow into the view. Verify unavoidable technical bindings release only
+their own subscriptions and survive Strict Mode remounts.
 
 Choose a counterexample that fits the changed guarantee. For a scoped read,
 try an empty reply for the wrong selection. For a queued write, change

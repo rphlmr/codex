@@ -1,5 +1,0 @@
-{
-  "extends": "./src/tsconfig.json",
-  "include": ["src", "test", "copy.ts", "copy.test.ts"],
-  "exclude": ["node_modules"]
-}
