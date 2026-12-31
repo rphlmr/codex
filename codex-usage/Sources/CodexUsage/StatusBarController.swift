@@ -16,12 +16,7 @@ final class StatusBarController: NSObject, NSApplicationDelegate {
     override init() {
         demo = CommandLine.arguments.contains("--demo")
 
-        if demo {
-            store = UsageStore { try UsageSnapshot.sample() }
-        } else {
-            let client = CodexClient()
-            store = UsageStore { try await client.fetch() }
-        }
+        store = UsageStore(demo: demo)
 
         super.init()
     }
@@ -99,22 +94,25 @@ final class StatusBarController: NSObject, NSApplicationDelegate {
 
     private func observeUsage() {
         withObservationTracking {
-            let usage = store.state.snapshot?.remainingUsage
-            let percentage = usage.map {
-                "\($0.percent.formatted(.number.precision(.fractionLength(0...1))))%"
-            } ?? "—"
-            let title = store.state.failure == nil ? percentage : "⚠︎ \(percentage)"
-            statusItem?.button?.title = " \(title)"
-
-            if let usage {
-                let description = "\(usage.bucketTitle): \(percentage) remaining · \(usage.windowTitle)"
-                statusItem?.button?.toolTip = store.state.failure == nil
-                    ? description : "\(description) · Last known usage; refresh failed"
-            } else {
-                statusItem?.button?.toolTip = store.state.failure?.message ?? "Reading Codex usage"
+            var titles: [String] = []
+            var descriptions: [String] = []
+            for account in store.accounts {
+                let state = account.state
+                let usage = state.snapshot?.remainingUsage
+                let percentage = usage.map {
+                    "\($0.percent.formatted(.number.precision(.fractionLength(0...1))))%"
+                } ?? "—"
+                titles.append(state.failure == nil ? percentage : "⚠︎ \(percentage)")
+                let detail = usage.map {
+                    "\($0.bucketTitle): \(percentage) remaining · \($0.windowTitle)"
+                        + (state.failure == nil ? "" : " · Last known usage, refresh failed")
+                } ?? state.failure?.message ?? "Reading Codex usage"
+                descriptions.append("\(account.name) · \(detail)")
             }
-
-            statusItem?.button?.setAccessibilityValue("\(percentage) remaining")
+            statusItem?.button?.title = " " + titles.joined(separator: " · ")
+            let description = descriptions.joined(separator: "\n")
+            statusItem?.button?.toolTip = description
+            statusItem?.button?.setAccessibilityValue(description)
         } onChange: { [weak self] in
             Task { @MainActor in self?.observeUsage() }
         }

@@ -11,27 +11,15 @@ struct UsageView: View {
             Text("Codex Usage")
                 .font(.headline)
 
-            TimelineView(.periodic(from: .now, by: 60)) { context in
-                if let snapshot = store.state.snapshot {
-                    if snapshot.buckets.count > 2 {
-                        ScrollView {
-                            usage(snapshot, now: max(context.date, snapshot.fetchedAt))
-                        }
-                        .frame(height: 360)
-                    } else {
-                        usage(snapshot, now: max(context.date, snapshot.fetchedAt))
-                    }
-                } else if let failure = store.state.failure {
-                    Text(failure.message)
-                        .font(.callout)
-                        .foregroundStyle(.primary)
-                        .textSelection(.enabled)
-                } else {
-                    Text("Reading Codex usage…")
-                        .font(.callout)
-                        .foregroundStyle(.primary)
+            TimelineView(.periodic(from: .now, by: 30)) { context in
+                ViewThatFits(in: .vertical) {
+                    accounts(now: context.date).fixedSize(horizontal: false, vertical: true)
+                    ScrollView { accounts(now: context.date) }
+                        .frame(height: 440)
                 }
+                .frame(maxHeight: 480)
             }
+            .fixedSize(horizontal: false, vertical: true)
 
             Divider()
 
@@ -40,33 +28,26 @@ struct UsageView: View {
                     store.send(.refresh)
                 } label: {
                     HStack {
-                        Text(store.state.isLoading ? "Refreshing…" : "Refresh")
+                        Text(store.isLoading ? "Refreshing…" : "Refresh")
 
                         Spacer()
 
-                        Text(refreshDescription(now: context.date))
-                            .font(.caption.weight(.medium))
-                            .padding(.horizontal, 6)
-                            .padding(.vertical, 2)
-                            .background(.quaternary, in: .capsule)
+                        if store.accounts.count == 1, let account = store.accounts.first {
+                            updated(account.state, now: context.date)
+                        }
                     }
                     .frame(maxWidth: .infinity)
                     .contentShape(.rect)
                 }
                 .buttonStyle(MenuActionStyle())
-                .disabled(store.state.isLoading)
+                .disabled(store.isLoading)
                 .keyboardShortcut("r")
                 .accessibilityLabel("Refresh usage")
-                .accessibilityValue(refreshDescription(now: context.date))
-                .help(refreshHelp)
+                .help("Refresh usage for all accounts. Refreshes every 5 minutes.")
             }
 
             if demo {
                 Text("Preview · sample data")
-                    .font(.caption)
-                    .foregroundStyle(.primary)
-            } else if let failure = store.state.failure, store.state.snapshot != nil {
-                Text(failure.message)
                     .font(.caption)
                     .foregroundStyle(.primary)
             }
@@ -91,25 +72,55 @@ struct UsageView: View {
         .containerBackground(.clear, for: .window)
     }
 
-    private func refreshDescription(now: Date) -> String {
-        guard let snapshot = store.state.snapshot else {
-            return "Not refreshed"
+    private func accounts(now: Date) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            ForEach(store.accounts, id: \.name) { account in
+                let state = account.state
+                if store.accounts.count > 1 {
+                    if account !== store.accounts.first { Divider() }
+                    HStack {
+                        Text(account.name).font(.headline)
+                        Spacer()
+                        updated(state, now: now)
+                    }
+                }
+                if let snapshot = state.snapshot {
+                    if let email = snapshot.email {
+                        Text(verbatim: email)
+                            .font(.subheadline.weight(.medium))
+                            .lineLimit(1)
+                            .truncationMode(.middle)
+                            .help(email)
+                            .accessibilityLabel(email)
+                    }
+                    usage(snapshot, now: max(now, snapshot.fetchedAt))
+                }
+                if let failure = state.failure {
+                    Text(failure == .signInRequired ? "Sign in to \(account.name) and refresh." : failure.message)
+                        .font(.callout)
+                        .textSelection(.enabled)
+                } else if state.snapshot == nil {
+                    Text("Reading Codex usage…").font(.callout)
+                }
+            }
         }
-
-        if now.timeIntervalSince(snapshot.fetchedAt) < 60 {
-            return "Updated just now"
-        }
-
-        let age = snapshot.fetchedAt.formatted(.relative(presentation: .numeric, unitsStyle: .abbreviated))
-        return "Updated \(age)"
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    private var refreshHelp: String {
-        guard let snapshot = store.state.snapshot else {
-            return "Refresh Codex usage"
-        }
+    private func updated(_ state: UsageState, now: Date) -> some View {
+        Text(refreshDescription(state, now: now))
+            .font(.caption.weight(.medium))
+            .padding(.horizontal, 6)
+            .padding(.vertical, 2)
+            .background(.quaternary, in: .capsule)
+            .help(state.snapshot?.fetchedAt.formatted(date: .abbreviated, time: .standard) ?? "Not refreshed")
+    }
 
-        return "Last updated \(snapshot.fetchedAt.formatted(date: .abbreviated, time: .standard)). Refreshes every 5 minutes."
+    private func refreshDescription(_ state: UsageState, now: Date) -> String {
+        guard let snapshot = state.snapshot else { return "Not refreshed" }
+        if now.timeIntervalSince(snapshot.fetchedAt) < 60 { return "Updated just now" }
+        let age = snapshot.fetchedAt.formatted(.relative(presentation: .numeric, unitsStyle: .abbreviated))
+        return "Updated \(age)"
     }
 
     private func usage(_ snapshot: UsageSnapshot, now: Date) -> some View {

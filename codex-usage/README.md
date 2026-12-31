@@ -16,6 +16,19 @@ system appearance and accessibility preferences.
 There are no third-party package dependencies. API-key-only accounts may not
 have ChatGPT usage limits. This app does not estimate missing limits as zero.
 
+## Multiple accounts
+
+At launch, the viewer checks for `~/.codex-2`, `~/.codex-3`, and `~/.codex-4` independently.
+The menu bar shows remaining percentages in **Codex · Codex 2 · Codex 3 · Codex Perso** order,
+skipping missing profiles. Refresh reads profiles in parallel even when Desktop is closed.
+The panel shows each profile’s email when available, usage, reset times, errors,
+and last successful refresh.
+
+Sign in through each Desktop app or use the CLI, for example
+`CODEX_HOME="$HOME/.codex-3" codex login`.
+The labels identify local profiles. Signing in to the same account twice
+will show the same quota twice.
+
 ## Run
 
 From the repository root:
@@ -26,8 +39,8 @@ From the repository root:
 
 The repository's Codex **Run** action uses the same script. Left-click or right-click
 the Codex icon in the macOS menu bar to toggle the viewer. Refresh manually using the refresh
-row, or wait for the five-minute poll. The badge beside Refresh shows the last
-successful refresh time. Quit is available at the bottom of the viewer.
+row, or wait for the five-minute poll. Each timestamp shows the last successful
+refresh for that profile. Quit is available at the bottom of the viewer.
 
 The script creates `codex-usage/dist/CodexUsage.app`, signs it locally, and opens
 the bundle. It stops only an existing instance launched from that bundle path.
@@ -91,12 +104,15 @@ opens LLDB; `--logs` and `--telemetry` stream app logs until interrupted.
 ## Authentication and privacy
 
 The viewer starts a short-lived local `codex app-server` over stdin/stdout,
-completes its initialization handshake, and calls `account/rateLimits/read`.
+completes its initialization handshake, and calls `account/read` for the
+optional email and `account/rateLimits/read` for quotas. The viewer keeps
+the address in memory and displays it only inside the panel.
 Codex owns authentication, credential storage, refresh, and upstream requests.
 The viewer does not read, copy, log, or modify `auth.json` or Keychain tokens.
 It does not start threads, run prompts, redeem credits, or initiate sign-in.
-The child inherits the user's CLI environment (including `CODEX_HOME`, if set),
-with analytics disabled for that process. No update checks or analytics are
+Each child inherits the CLI environment with analytics disabled and its own
+`CODEX_HOME`. The first profile uses `CODEX_HOME` or `~/.codex`. When launched
+from any additional profile, the viewer keeps `~/.codex` first. No update checks or analytics are
 implemented by the viewer.
 
 The CLI is discovered in `PATH`, `~/.local/bin`, common Homebrew/npm locations,
@@ -134,7 +150,12 @@ swift test --package-path codex-usage
 ./script/build_and_run.sh --build-only
 ```
 
-Tests cover multi-bucket and legacy decoding, absent data, reset countdowns,
+If Command Line Tools report a missing `SwiftUIMacros.StateMacro` with the
+macOS 27 SDK, select an installed macOS 26 SDK for the build and tests.
+For example, prefix either command with
+`SDKROOT=/Library/Developer/CommandLineTools/SDKs/MacOSX26.5.sdk`.
+
+Tests cover profile ordering and concurrent CLI isolation, multi-bucket and legacy decoding, absent data, reset countdowns,
 refresh overlap and recovery, the initialization handshake, fragmented output,
 notifications, authentication failures, cancellation, and timeout cleanup. The
 remaining-percentage tests cover the limiting window, missing data, exhausted

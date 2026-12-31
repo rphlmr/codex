@@ -3,12 +3,14 @@ import Observation
 import UsageCore
 
 @Observable @MainActor
-final class UsageStore {
+final class AccountUsage {
+    let name: String
     private(set) var state: UsageState = .idle
     private let load: @Sendable () async throws -> UsageSnapshot
     private var request: Task<Void, Never>?
 
-    init(load: @escaping @Sendable () async throws -> UsageSnapshot) {
+    init(name: String, load: @escaping @Sendable () async throws -> UsageSnapshot) {
+        self.name = name
         self.load = load
     }
 
@@ -35,6 +37,28 @@ final class UsageStore {
                 request = nil
             }
         }
+    }
+}
+
+@MainActor
+final class UsageStore {
+    let accounts: [AccountUsage]
+
+    init(demo: Bool) {
+        if demo {
+            accounts = [AccountUsage(name: "Codex") { try UsageSnapshot.sample() }]
+        } else {
+            let client = CodexClient()
+            accounts = UsageProfile.discover().map { profile in
+                AccountUsage(name: profile.name) { try await client.fetch(home: profile.home) }
+            }
+        }
+    }
+
+    var isLoading: Bool { accounts.contains { $0.state.isLoading } }
+
+    func send(_ event: UsageEvent) {
+        for account in accounts { account.send(event) }
     }
 
     func poll() async {

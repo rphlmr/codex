@@ -98,6 +98,7 @@ public struct UsageSnapshot: Equatable, Sendable {
 
     public let buckets: [Bucket]
     public let fetchedAt: Date
+    public let email: String?
 
     public struct RemainingUsage: Equatable, Sendable {
         public let percent: Double
@@ -126,7 +127,7 @@ public struct UsageSnapshot: Equatable, Sendable {
         return windows.min { $0.percent < $1.percent }
     }
 
-    public static func decode(_ data: Data, now: Date = .now) throws -> Self {
+    public static func decode(_ data: Data, email: String? = nil, now: Date = .now) throws -> Self {
         struct Response: Decodable {
             let rateLimits: UsageBucket?
             let rateLimitsByLimitId: [String: UsageBucket]?
@@ -155,7 +156,7 @@ public struct UsageSnapshot: Equatable, Sendable {
             throw UsageFailure.invalidResponse
         }
 
-        return Self(buckets: buckets, fetchedAt: now)
+        return Self(buckets: buckets, fetchedAt: now, email: email)
     }
 
     public static func sample(now: Date = .now) throws -> Self {
