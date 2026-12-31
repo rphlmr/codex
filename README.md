@@ -499,6 +499,13 @@ It uses copies rather than symlinks.
 
 The script copies global instructions, `guides/*.md` and `output-styles/*.md` only when
 contents differ. Coding preferences are installed by `sync-skills.sh`.
+
+To keep machine-specific instructions across syncs, put them in
+`AGENTS.local.md` beside the installed `AGENTS.md`. Profiles linked to one
+`AGENTS.md` share the local file beside the link target. Each sync rebuilds
+the instructions from the repository and appends the local file once.
+Remove the local file and sync again to restore the repository version.
+
 For migration, it removes only the six old `~/.codex/rules/*.md` files whose
 contents exactly match their new skill references. Modified legacy copies
 and unrelated files are preserved, with a message for each modified copy.

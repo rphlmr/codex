@@ -45,7 +45,24 @@ for directory in output-styles guides; do
   done
 done
 
-copy_if_changed "$SOURCE" "$TARGET"
+# Profiles sharing a target also share its optional, machine-local instructions.
+target_dir="$CODEX_DIR"
+if [[ -L "$TARGET" ]]; then
+  resolved_target="$(realpath "$TARGET")"
+  target_dir="$(dirname "$resolved_target")"
+fi
+
+local_file="$target_dir/AGENTS.local.md"
+if [[ -s "$local_file" ]]; then
+  combined="$(mktemp "${TMPDIR:-/tmp}/codex-instructions.XXXXXXXX")"
+  trap 'rm -f "$combined"' EXIT
+  cat "$SOURCE" > "$combined"
+  printf '\n' >> "$combined"
+  cat "$local_file" >> "$combined"
+  copy_if_changed "$combined" "$TARGET"
+else
+  copy_if_changed "$SOURCE" "$TARGET"
+fi
 
 # Remove unchanged copies of the rules now maintained by coding-preferences.
 for name in architecture code-style file-naming react react-router typescript; do

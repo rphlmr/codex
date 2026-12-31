@@ -54,6 +54,31 @@ class InstructionSyncTests(unittest.TestCase):
             self.assertNotIn("Removed migrated rule", second_output)
             self.assertEqual({path.name for path in rules.iterdir()}, preserved)
 
+    def test_should_refresh_shared_instructions_without_duplicating_local_additions(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            primary = Path(temporary) / "primary"
+            secondary = Path(temporary) / "secondary"
+            secondary.mkdir()
+            self.sync(primary)
+            target = primary / "AGENTS.md"
+            link = secondary / "AGENTS.md"
+            link.symlink_to(target)
+            local = primary / "AGENTS.local.md"
+            local.write_text("## Local preferences\nPrivate instructions.\n")
+            target.write_text("Outdated instructions\n")
+            self.sync(secondary)
+            expected = (ROOT / "AGENTS.md").read_text() + "\n" + local.read_text()
+            self.assertEqual(target.read_text(), expected)
+            self.assertTrue(link.is_symlink())
+            self.assertIn("Already up to date", self.sync(primary))
+            self.assertEqual(link.read_text(), expected)
+            local.write_text("Updated preferences\n")
+            self.sync(primary)
+            self.assertEqual(link.read_text(), (ROOT / "AGENTS.md").read_text() + "\n" + local.read_text())
+            local.unlink()
+            self.sync(secondary)
+            self.assertEqual(target.read_bytes(), (ROOT / "AGENTS.md").read_bytes())
+
     def test_should_install_without_creating_a_legacy_rule_directory(self):
         with tempfile.TemporaryDirectory(prefix="codex-fresh-instructions-") as temporary:
             target = Path(temporary)
