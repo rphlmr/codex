@@ -252,7 +252,8 @@ Exit codes: 0 successful, 1 violations or stale baseline, 2 incomplete scan or i
     }
 
     if (!adoption || values.details) {
-      for (const [issue, message] of messages) {
+      for (const issue of issues) {
+        const message = messages.get(issue) ?? issue.message;
         console.log(
           compact ? `${issue.file}:${issue.line} [issue] ${message}` : formatIssue(issue, message),
         );

@@ -264,6 +264,11 @@ await describe("adopting a copied checker", async () => {
     const changed = app.run({ args: [command, "--ratchet"], exit: 1 });
     assert.match(changed.stdout, /writeFile .*node:fs.*Advice for cart\/write/);
     assert.doesNotMatch(changed.stdout, /Advice for cart\/read/);
+    const details = app.run({ args: [command, "--ratchet", "--details"], exit: 1 });
+    assert.deepEqual(details.stdout.match(/Advice for cart\/\w+/g), [
+      "Advice for cart/write",
+      "Advice for cart/read",
+    ]);
     const json = JSON.parse(app.run({ args: [command, "--ratchet", "--json"], exit: 1 }).stdout);
     assert.equal(json.issues.length, 1);
     assert.equal(json.issues[0].displayMessage, "Advice for cart/read");
