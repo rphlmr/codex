@@ -1,5 +1,16 @@
 # Changelog
 
+## [3.0.0](https://github.com/rphlmr/codex/compare/v2.1.0...v3.0.0) (2026-12-31)
+
+
+### ⚠ BREAKING CHANGES
+
+* **architecture:** Remove the embedded architecture checker and its copy command.
+
+### Features
+
+* **architecture:** use Bretelles as the only architecture checker ([#24](https://github.com/rphlmr/codex/issues/24)) ([972e585](https://github.com/rphlmr/codex/commit/972e585091ffc6506fa76f47de5a55940aca92b4))
+
 ## [2.1.0](https://github.com/rphlmr/codex/compare/v2.0.2...v2.1.0) (2026-12-31)
 
 
