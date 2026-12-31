@@ -7,29 +7,30 @@ This repository is the source of truth for:
 - custom skills and their evaluation fixtures;
 - global `AGENTS.md`, the coding-preferences skill, and reply style;
 - recommended Codex configuration;
-- a copyable architecture checker for JavaScript and TypeScript projects;
+- architecture guides and Bretelles setup for JavaScript and TypeScript projects;
 - bilingual Raycast snippets for AI collaboration.
 
 ## Architecture checks
 
-The [architecture checker](architecture/README.md) lets a cart import the
-catalog's public contract and rejects a direct import of its database client.
-Copy it into your repo and define your own boundaries in
-[`project.ts`](architecture/src/project.ts). It runs independently of Codex.
+For a new JavaScript or TypeScript project, follow the
+[first-feature guide](guides/greenfield.md) to install
+[Bretelles](https://www.npmjs.com/package/bretelles) and run
+`bretelles init --headless`. Add `--react` for React. The starter keeps
+business operations independent of the UI. Each project owns its
+`bretelles.config.ts` and runs `bretelles check` alongside lint and product tests.
 
-For an existing project with its dependencies installed, run these commands
-from this checkout with Node.js 24.24 or newer. The checker gets its own
-compiler and lockfile under `tools/architecture/`.
+Use `bretelles presets` to see the installed policies, `bretelles presets hosts`
+for a Desktop, CLI and MCP example, or `bretelles presets extend` to share
+local rules. The [architecture index](guides/architecture.md) covers the
+decisions and behavior that need a real caller.
 
-```sh
-node architecture/copy.ts --isolate-deps /path/to/project
-cd /path/to/project
-npm ci --prefix tools/architecture --ignore-scripts
-node tools/architecture/check.ts --discover
-```
+For existing projects, keep the current policy until a migration has been
+verified against real callers and deliberate violations. The [embedded
+checker](architecture/README.md) remains available for earlier installations.
 
-In a new project, [test a boundary before writing application code](architecture/src/README.md#try-a-decision-before-writing-app-code).
-In an existing codebase, [record the violations you have reviewed and block new ones in CI](architecture/src/ADOPTION.md).
+Verify the starter with Node 24.24+ and npm via
+`node --test scripts/test_bretelles.mjs`. It installs the pinned package
+in a temporary project and checks both allowed and rejected changes.
 
 ## Coding benchmark
 
@@ -119,7 +120,7 @@ Synchronize skills and global instructions, and remove retired custom workflows 
 ```
 
 Synchronization copies skills, including coding preferences, to `~/.agents/skills/`,
-and global instructions and reply style to `~/.codex/`. Both scripts honor `CODEX_HOME` for the Codex
+and global instructions, architecture guides and reply style to `~/.codex/`. Both scripts honor `CODEX_HOME` for the Codex
 configuration directory; user skills remain in `~/.agents/skills/`. The skill
 sync removes older Codex-only copies and retired custom workflows and agents.
 Unrelated entries and bundled skills remain.
@@ -388,6 +389,7 @@ any other `[agents]` settings, then start a new Codex chat to load the cleanup.
 .
 ├── AGENTS.md
 ├── AGENTS.override.md
+├── guides/
 ├── output-styles/scannable.md
 ├── raycast/ai-collaboration-snippets.json
 ├── skills/
@@ -422,6 +424,7 @@ Canonical paths:
 ```text
 ~/workspace/codex/AGENTS.md
 ~/workspace/codex/skills/coding-preferences/references/*
+~/workspace/codex/guides/*
 ~/workspace/codex/output-styles/*
 ~/workspace/codex/raycast/ai-collaboration-snippets.json
 ~/workspace/codex/skills/*
@@ -496,7 +499,7 @@ It uses copies rather than symlinks.
 ~/.codex/AGENTS.md
 ```
 
-The script copies global instructions and `output-styles/*.md` only when
+The script copies global instructions, `guides/*.md` and `output-styles/*.md` only when
 contents differ. Coding preferences are installed by `sync-skills.sh`.
 For migration, it removes only the six old `~/.codex/rules/*.md` files whose
 contents exactly match their new skill references. Modified legacy copies
@@ -697,6 +700,7 @@ Changes made directly under:
 ```text
 ~/.agents/skills/*
 ~/.codex/AGENTS.md
+~/.codex/guides/*
 ~/.codex/output-styles/*
 ```
 
@@ -710,6 +714,7 @@ This repository manages:
 
 ```text
 ~/.codex/AGENTS.md
+~/.codex/guides/*
 ~/.codex/output-styles/*
 ~/.agents/skills/*
 ```

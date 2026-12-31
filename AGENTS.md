@@ -46,15 +46,44 @@ If an approach fails, investigate and try another within scope. Ask before
 substituting a different outcome. If part of the task is blocked, finish
 what you can and explain the remaining gap.
 
-Start with a real caller and identify who owns the decision. When callers
-must agree, derive their behavior from one rule. If correctness depends on
-remembering a step, enforce it in the API or check it at the boundary.
+Start with a real caller. Keep behavior with its owner behind a small public
+API. Derive decisions that must agree from one rule. Preserve signatures
+imposed by external contracts.
+
+When a mistake recurs or correctness depends on remembering a step, improve
+the API, types or executable checks so the next caller gets it right.
+For a consequential boundary, exercise a valid call and its closest invalid
+case. Check which effect the refusal prevents.
 
 Verify the acceptance criteria through the smallest consumer that can observe
 the requested behavior. For a bug, reproduce the failure when possible and
 confirm the regression test catches it. Extend existing coverage when it
 exercises the same path.
 Report material gaps, including checks you could not run.
+
+## Architecture and code quality
+
+For implementation, technical planning and review, follow the project's
+rules first. Use `~/.codex/guides/architecture.md` (under `$CODEX_HOME/guides/`
+when set) to select only the relevant guidance. In a new project, build one
+end-to-end feature with a working check the next contributor can extend.
+For every new JS/TS project, use the first-feature guide to install Bretelles
+from npm as a dev dependency. Run `bretelles init --headless` once, adding
+`--react` for React. Include `bretelles check` in the normal check. Discover
+available policies with `bretelles presets`. On follow-up work preserve the
+project's policy and verify it still blocks a real violation.
+For a new UI action, activate the real control in a test. Observe the result
+and prove the test fails for a miswired action.
+
+Give each resource and coordinated workflow one owner. Before changing a
+workflow, sketch its statechart. For JavaScript and TypeScript workflows,
+use XState v5. Extend the existing machine when possible. Never build a
+custom transition engine with flags, reducers, switches or timers.
+Keep guards, retries, cancellation and completion in the machine. Leave
+simple values and ordinary framework-managed requests with their owner.
+
+Use render, handlers, framework data APIs or subscriptions in React product
+code. Reserve effects for dedicated external adapters with tested cleanup.
 
 ## Concurrent work
 

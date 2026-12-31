@@ -1,15 +1,17 @@
 ---
 paths:
   - "**/*.{tsx,jsx}"
+  - "**/use-*.{ts,js}"
 ---
 
 # React
 
 - Derive values during render instead of synchronizing derived state.
-- Do not use `useEffect` for render-derived state, internal data shaping, event
-  handling, or log deduplication.
-- Use `useEffect` only to synchronize with external systems such as I/O,
-  subscriptions, timers, DOM APIs, iframe APIs, or browser APIs.
+- Keep `useEffect` out of product components and feature hooks. Use handlers,
+  router APIs, selectors or `useSyncExternalStore` as appropriate. Never
+  substitute a wrapper or another effect hook to bypass the boundary.
+  Isolate unavoidable external bindings in dedicated technical adapters.
+  Verify setup, cleanup and remount under root Strict Mode.
 - Keep state as local as practical.
 - Give shared work the narrowest owner that spans all subscribers. Keep
   work that must survive navigation outside the departing view. Cleanup
@@ -19,7 +21,8 @@ paths:
 - Load and mutate data through the framework's data APIs when the app has
   them, such as React Router loaders, actions, and fetchers, and read pending
   and error state from `useNavigation`, `fetcher.state`, and the error
-  boundary. Do not fetch in effects, client stores, or state machines there.
+  boundary. Keep ordinary route requests there. For a coordinated workflow
+  let XState v5 invoke an injected effect when it needs the actual outcome.
 - Build React Router code from the reactrouter.com page that covers it
   (routing, data loading, actions, fetchers, pending UI, revalidation), not
   from memory or the router's source, and name that page when explaining a

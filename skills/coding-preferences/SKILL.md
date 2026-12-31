@@ -27,7 +27,7 @@ persistence guides by responsibility across languages.
 | Database schemas, migrations, queries or transactions | [Persistence](references/persistence.md) |
 | Creating source files or folders, including CSS | [File naming](references/file-naming.md) |
 | TypeScript | [TypeScript](references/typescript.md) and [architecture](references/architecture.md) |
-| JSX or TSX | [React](references/react.md), plus TypeScript references for TSX |
+| React components and feature hooks, including plain JS or TS | [React](references/react.md), plus TypeScript references where applicable |
 | React Router configuration or routes | [React Router](references/react-router.md), plus applicable language and React references |
 
 ## Checking behavior
