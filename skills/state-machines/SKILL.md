@@ -1,6 +1,6 @@
 ---
 name: state-machines
-description: Design explicit state machines or identify implicit state transitions in existing workflows, including scattered decisions and passive status mirrors. Invoke explicitly.
+description: Design coordinated JavaScript and TypeScript workflows with XState v5 or assess implicit transitions, scattered decisions and passive status mirrors. Invoke explicitly.
 ---
 
 # State Machines
@@ -9,6 +9,8 @@ When this skill is invoked, prefer explicit state-machine design for flows
 that must accept or reject events differently depending on their current state.
 For a new stateful feature, model the machine before wiring handlers or effects.
 Keep invalid combinations unrepresentable and transition decisions in one place.
+In React product code, use selectors and event handlers. Keep `useEffect`
+and business timers out of components and feature hooks.
 
 ## Find implicit machines
 
@@ -73,14 +75,15 @@ reply for B during A and assert that the next write never runs.
 
 ## Fit the repository
 
-Extend an existing machine where available. A reducer, switch, or transition
-table can be authoritative without a library. For TypeScript projects already
-using XState, prefer typed `setup()`, injected actors, and small selector hooks.
-Keep I/O dependencies outside the pure transition rules.
+For coordinated JavaScript and TypeScript workflows use XState v5. Extend
+the owning machine. Use typed `setup()` in TypeScript, invoked actors for
+state-owned work and small selectors. Keep actor control private. Do not
+reimplement orchestration with flags, switches, reducers or promise queues.
+If a project constraint prevents using XState, surface it before choosing
+another implementation. Follow the project's dependency process.
 
 Use the repository's event and state naming. Do not rename existing events or
 convert an entire working flow as a side effect of a focused fix.
-Adding a production dependency still requires the user's authorization.
 
 For SwiftUI, states and events can be enums, with a pure transition function
 returning the next state and effects. A store executes effects and sends their

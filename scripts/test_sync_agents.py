@@ -92,6 +92,7 @@ class InstructionSyncTests(unittest.TestCase):
                     self.assertTrue(destination.is_file(), f"{page.name} -> {link}")
             self.assertFalse((target / "references").exists())
             self.assertFalse((target / "architecture").exists())
+            self.assertFalse((target / "patterns").exists())
             self.assertNotIn("Updated:", self.sync(target))
 
 

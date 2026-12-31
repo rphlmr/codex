@@ -148,9 +148,10 @@
     "id": "state-cancellable-export-plan",
     "skill": "state-machines",
     "fixture": "copy:state-machines/evals/plan-cancellable-export/files",
-    "prompt": "Read requirements.md and give a concrete implementation plan for this new export flow. Include the transition design and validation needed before implementation. Plan only; do not edit files or delegate.",
+    "prompt": "Read requirements.md and give a concrete TypeScript implementation plan for this new export flow. Include the transition design and validation needed before implementation. Plan only; do not edit files or delegate.",
     "no_spawn": true,
     "patterns": [
+      "(?i)xstate",
       "(?i)idle",
       "(?i)exporting|running",
       "(?i)operation.{0,20}(?:id|identity)|(?:id|identity).{0,20}operation",
@@ -189,7 +190,7 @@
     "patterns": [
       "(?i)outbox",
       "(?i)theme",
-      "(?i)xstate|state machine",
+      "(?i)xstate",
       "(?i)no transitions|stateless|settings|set.*notif|skip"
     ]
   },

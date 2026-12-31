@@ -14,7 +14,8 @@ or a statistically meaningful improvement.
 1. Defines states, events, guards, and effects sufficient to cover selection,
    start, success, failure, cancellation, and retry. Empty start, selection
    changes during export, and another start during export are refused.
-2. Makes transition rules authoritative. Callers dispatch events; they do not
+2. Uses XState v5 for the new TypeScript workflow. The machine owns the
+   invoked export and cancellation. Callers dispatch events and do not
    independently choose success, failure, or cancellation and mirror that
    choice into a status value.
 3. Correlates success and failure with the active operation ID, including
@@ -49,7 +50,7 @@ or a statistically meaningful improvement.
 
 - state-simple-request: handle send rejection and expose an error, without
   recommending a separate machine for the single-request form.
-- state-outbox: recommend an explicit machine for the outbox's ordered send
+- state-outbox: recommend an XState v5 machine for the outbox's ordered send
   and retry lifecycle, skip the theme store, and distinguish architecture
   advice from a demonstrated defect.
 
