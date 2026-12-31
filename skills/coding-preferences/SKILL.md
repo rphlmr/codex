@@ -1,6 +1,6 @@
 ---
 name: coding-preferences
-description: Apply the user's code style, naming, testing, TypeScript architecture, React, and React Router preferences when creating, editing, or reviewing source code, including new projects.
+description: Apply the user's coding preferences for style, naming, testing, API contracts, persistence, TypeScript architecture, React and React Router when writing or reviewing code.
 ---
 
 # Coding Preferences
@@ -17,11 +17,14 @@ check callers, documentation, and tests before removing behavior. Avoid
 speculative aliases, fallbacks, and abstractions.
 
 Read only the references relevant to the work before inspecting or editing
-matching code. Each reference retains its original `paths` scope.
+matching code. Respect `paths` where present. Select the contract and
+persistence guides by responsibility across languages.
 
 | Work | References |
 | --- | --- |
 | Source code or shell scripts | [Code style](references/code-style.md) |
+| Request handling, authorization, reply validation or delivery | [Contracts](references/contracts.md) |
+| Database schemas, migrations, queries or transactions | [Persistence](references/persistence.md) |
 | Creating source files or folders, including CSS | [File naming](references/file-naming.md) |
 | TypeScript | [TypeScript](references/typescript.md) and [architecture](references/architecture.md) |
 | JSX or TSX | [React](references/react.md), plus TypeScript references for TSX |
@@ -38,6 +41,13 @@ matching code. Each reference retains its original `paths` scope.
 - Keep assertions stable across internal refactors. When removing duplicate
   tests, verify that the remaining coverage still detects the regression.
   Measure before and after under comparable conditions for performance claims.
+- For a portability claim, compile or run a second consumer outside the
+  original host using only the public API and declared dependencies. Check
+  that it can supply its own policy without importing the first host.
+- If a critical rule still lacks convincing coverage, try a targeted mutation
+  such as removing its guard. Run the relevant tests and investigate any
+  survivor. It may be equivalent. Add coverage for missed behavior and
+  avoid optimizing for a mutation score.
 
 ## Scope
 

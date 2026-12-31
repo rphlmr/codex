@@ -48,7 +48,18 @@ finishes. Verify both the state and observable effects, such as which file
 gets downloaded. Check the caller too when it can discard events or start
 effects on its own.
 
+## Shared work
+
+Choose an owner whose lifetime covers the work. Distinguish a subscriber
+leaving from an explicit cancellation. When the last subscriber leaves,
+release resources owned by the subscription and let any independently
+accepted work follow its own completion and recovery rules.
+
 ## Retrying writes
+
+Distinguish failures before dispatch, definitive refusals and unknown
+outcomes. A timeout or cancellation after dispatch can leave a write in
+progress. Test recovery when the service committed but the reply was lost.
 
 When a write may already have taken effect, reconcile an unknown outcome
 using the original request identity before issuing another write. Follow

@@ -204,7 +204,7 @@ review delegates only when the user asks for independence or delegation.
 | `apple-hig` | Look up current Apple design guidance when the decision needs it | Explicit `$apple-hig` |
 | `brainstorm` | Reach an agreed design before implementation | Explicit `$brainstorm` |
 | `commit-message` | Produce one staged-only Conventional Commit message | Explicit `$commit-message` |
-| `coding-preferences` | Apply personal code style and scoped language/framework preferences | Explicit `$coding-preferences` |
+| `coding-preferences` | Apply code style, contract, persistence, testing and framework preferences | Explicit `$coding-preferences` |
 | `devrel-voice` | Write developer content using the approved voice reference | Explicit `$devrel-voice` |
 | `openai-reference` | Answer factual OpenAI questions from relevant official sources | Explicit `$openai-reference` |
 | `pr-changelog` | Write a short PR changelog or release notes from the complete committed branch changeset | Explicit `$pr-changelog` |
@@ -344,7 +344,11 @@ stay intact instead of having individual words translated.
 Invoke [`$coding-preferences`](skills/coding-preferences/SKILL.md) to load
 only the guides relevant to the task. The skill is opt-in and supplies
 defaults for new projects. It covers feature ownership, type guarantees and
-testing valid and invalid calls through the same public entry.
+testing valid and invalid calls through the same public entry. The
+[contracts guide](skills/coding-preferences/references/contracts.md) covers
+authorization, reply matching and uncertain delivery. The
+[persistence guide](skills/coding-preferences/references/persistence.md)
+covers transaction boundaries, concurrent writes and query behavior.
 Repository formatter, lint rules, and explicit project requirements take precedence.
 Use [`$state-machines`](skills/state-machines/SKILL.md) for statecharts,
 cancellation and retries. [`$trusted-review`](skills/trusted-review/SKILL.md)

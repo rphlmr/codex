@@ -9,6 +9,10 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 REFERENCES = ROOT / "skills/coding-preferences/references"
+LEGACY_RULES = {
+    "architecture.md", "code-style.md", "file-naming.md",
+    "react.md", "react-router.md", "typescript.md",
+}
 
 
 class InstructionSyncTests(unittest.TestCase):
@@ -25,16 +29,20 @@ class InstructionSyncTests(unittest.TestCase):
             rules = target / "rules"
             rules.mkdir()
 
-            for source in REFERENCES.glob("*.md"):
+            references = list(REFERENCES.glob("*.md"))
+            for source in references:
                 (rules / source.name).write_bytes(source.read_bytes())
 
+            # A matching skill reference alone does not make a local file a legacy rule.
+            preserved = {source.name for source in references} - LEGACY_RULES
+            preserved.update({"react.md", "unrelated.md"})
             (rules / "react.md").write_text("Local user edits\n")
             (rules / "unrelated.md").write_text("Unrelated preference\n")
 
             output = self.sync(target)
 
             self.assertIn("Preserved modified legacy rule", output)
-            self.assertEqual(sorted(path.name for path in rules.iterdir()), ["react.md", "unrelated.md"])
+            self.assertEqual({path.name for path in rules.iterdir()}, preserved)
             self.assertEqual((rules / "react.md").read_text(), "Local user edits\n")
             self.assertEqual((rules / "unrelated.md").read_text(), "Unrelated preference\n")
             self.assertEqual((target / "AGENTS.md").read_bytes(), (ROOT / "AGENTS.md").read_bytes())
@@ -43,7 +51,7 @@ class InstructionSyncTests(unittest.TestCase):
 
             self.assertIn("Already up to date", second_output)
             self.assertNotIn("Removed migrated rule", second_output)
-            self.assertEqual(sorted(path.name for path in rules.iterdir()), ["react.md", "unrelated.md"])
+            self.assertEqual({path.name for path in rules.iterdir()}, preserved)
 
     def test_should_install_without_creating_a_legacy_rule_directory(self):
         with tempfile.TemporaryDirectory(prefix="codex-fresh-instructions-") as temporary:

@@ -8,6 +8,12 @@ paths:
 
 # React Router
 
+- Keep shareable filters, sorting and pagination in the URL. Derive the
+  visible controls and loader inputs from the same search parameters.
+  Open a filtered URL directly, change a filter and navigate back. Check
+  both the controls and the displayed records after each navigation.
+  Keep transient edits local until the user applies them.
+
 - A state machine that drives a save only declares a save actor, and the
   component provides it with `.provide()`. The machine never imports React
   Router.
