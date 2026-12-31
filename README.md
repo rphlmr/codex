@@ -74,7 +74,8 @@ can be removed manually after importing the bilingual versions.
 ## Codex Usage for macOS
 
 The self-contained [`codex-usage/`](codex-usage/README.md) Swift package is a
-native Liquid Glass menu bar viewer for Codex usage limits. It uses the official
+native Liquid Glass menu bar viewer for Codex usage limits. It shows up to four
+profiles by detecting `~/.codex-2`, `~/.codex-3`, and `~/.codex-4` at launch. It uses the official
 Codex CLI to manage authentication and read account limits. Requires macOS 26+
 and Xcode 26+ to build; no third-party package dependencies are needed.
 

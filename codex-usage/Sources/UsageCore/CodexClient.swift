@@ -10,9 +10,9 @@ public struct CodexClient: Sendable {
         self.timeout = timeout
     }
 
-    public func fetch() async throws -> UsageSnapshot {
+    public func fetch(home: URL? = nil) async throws -> UsageSnapshot {
         let executable = try executable ?? Self.findExecutable()
-        let session = AppServerSession(executable: executable, timeout: timeout)
+        let session = AppServerSession(executable: executable, timeout: timeout, home: home)
 
         return try await withTaskCancellationHandler {
             try Task.checkCancellation()
@@ -80,7 +80,7 @@ private final class AppServerSession: @unchecked Sendable {
     private let timeout: TimeInterval
     private var stopReason: StopReason?
 
-    init(executable: URL, timeout: TimeInterval) {
+    init(executable: URL, timeout: TimeInterval, home: URL?) {
         self.timeout = timeout
         process.executableURL = executable
         process.arguments = ["app-server", "--listen", "stdio://", "-c", "analytics.enabled=false"]
@@ -91,6 +91,7 @@ private final class AppServerSession: @unchecked Sendable {
         process.currentDirectoryURL = URL(filePath: "/", directoryHint: .isDirectory)
 
         var environment = ProcessInfo.processInfo.environment
+        if let home { environment["CODEX_HOME"] = home.path }
         let executableDirectory = executable.deletingLastPathComponent().path
         environment["PATH"] = [executableDirectory, "/opt/homebrew/bin", "/usr/local/bin",
                                environment["PATH"] ?? "/usr/bin:/bin"].joined(separator: ":")
@@ -180,6 +181,7 @@ private final class AppServerSession: @unchecked Sendable {
         ])
 
         var buffer = Data()
+        var email: String?
         var expectedID = 1
         var bytesRead = 0
 
@@ -210,6 +212,19 @@ private final class AppServerSession: @unchecked Sendable {
                     continue
                 }
 
+                // Identity is optional. Older CLIs may reject account/read.
+                if expectedID == 2 {
+                    let result = message["result"] as? [String: Any]
+                    let account = result?["account"] as? [String: Any]
+                    if let address = (account?["email"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines),
+                       !address.isEmpty {
+                        email = address
+                    }
+                    try write(["id": 3, "method": "account/rateLimits/read"])
+                    expectedID = 3
+                    continue
+                }
+
                 if let error = message["error"] as? [String: Any] {
                     let text = (error["message"] as? String ?? "").lowercased()
                     let authError = ["not logged", "not signed", "unauthorized", "unauthenticated", "authentication", "chatgpt authentication"]
@@ -223,13 +238,13 @@ private final class AppServerSession: @unchecked Sendable {
 
                 if expectedID == 1 {
                     try write(["method": "initialized"])
-                    try write(["id": 2, "method": "account/rateLimits/read"])
+                    try write(["id": 2, "method": "account/read", "params": ["refreshToken": false]])
                     expectedID = 2
                 } else {
                     let data = try JSONSerialization.data(withJSONObject: result)
 
                     do {
-                        let snapshot = try UsageSnapshot.decode(data)
+                        let snapshot = try UsageSnapshot.decode(data, email: email)
                         try checkStopped()
                         return snapshot
                     } catch let failure as UsageFailure {
