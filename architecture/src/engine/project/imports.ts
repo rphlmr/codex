@@ -19,22 +19,85 @@ interface LiteralSite extends ImportRequest {
   readonly node: ts.Node;
 }
 
-function isLoader(callee: ts.Identifier, checker: Checker) {
-  const local = checker
-    .getSymbolAtLocation(callee)
-    ?.declarations.find((item) => !/\.d\.[cm]?ts$/.test(item.path));
-  if (!local) {
-    return true;
+function unwrap(expression: ts.Expression): ts.Expression {
+  let node = expression;
+  while (
+    ts.isParenthesizedExpression(node) ||
+    ts.isAsExpression(node) ||
+    ts.isNonNullExpression(node) ||
+    ts.isTypeAssertion(node) ||
+    ts.isSatisfiesExpression(node)
+  ) {
+    node = node.expression;
   }
-  const factory = ts.isVariableDeclaration.Handle(local) ? local.resolve()?.initializer : undefined;
-  if (!factory || !ts.isCallExpression(factory) || !ts.isIdentifier(factory.expression)) {
+  return node;
+}
+
+function isNodeModule(name: string | null) {
+  return name === "module" || name === "node:module";
+}
+
+function isFactory(expression: ts.Expression, checker: Checker) {
+  const factory = unwrap(expression);
+  if (ts.isIdentifier(factory)) {
+    const origin = getCalleeOrigin(factory, checker);
+    return origin?.name === "createRequire" && isNodeModule(origin.module);
+  }
+  if (!ts.isPropertyAccessExpression(factory) || factory.name.text !== "createRequire") {
     return false;
   }
-  const origin = getCalleeOrigin(factory.expression, checker);
+  const base = unwrap(factory.expression);
+  if (!ts.isIdentifier(base)) {
+    return false;
+  }
   return (
-    origin?.name === "createRequire" &&
-    (origin.module === "node:module" || origin.module === "module")
+    checker.getSymbolAtLocation(base)?.declarations.some((item) => {
+      const binding = item.resolve();
+      if (!binding) {
+        return false;
+      }
+      const clause = ts.isNamespaceImport(binding) ? binding.parent : binding;
+      if (!ts.isImportClause(clause) || clause.phaseModifier === ts.SyntaxKind.TypeKeyword) {
+        return false;
+      }
+      const statement = clause.parent;
+      return (
+        ts.isImportDeclaration(statement) &&
+        ts.isStringLiteralLikeNode(statement.moduleSpecifier) &&
+        isNodeModule(statement.moduleSpecifier.text)
+      );
+    }) ?? false
   );
+}
+
+function isLoader(callee: ts.Identifier, checker: Checker) {
+  for (const item of checker.getSymbolAtLocation(callee)?.declarations ?? []) {
+    if (/\.d\.[cm]?ts$/.test(item.path)) {
+      continue;
+    }
+    const local = item.resolve();
+    if (
+      !local ||
+      ts.isTypeOnlyImportDeclaration(local) ||
+      ts.isTypeAliasDeclaration(local) ||
+      ts.isInterfaceDeclaration(local)
+    ) {
+      continue;
+    }
+    if (ts.isFunctionDeclaration(local) && !local.body) {
+      continue;
+    }
+    if (!ts.isVariableDeclaration(local)) {
+      return false;
+    }
+    const statement = local.parent.parent;
+    if (ts.isVariableStatement(statement) && statement.modifiers?.some(ts.isDeclareKeyword)) {
+      continue;
+    }
+    const factory = local.initializer && unwrap(local.initializer);
+    return !!factory && ts.isCallExpression(factory) && isFactory(factory.expression, checker);
+  }
+  return true;
 }
 
 function getImportSite(node: ts.Node, checker: Checker): ImportSite | null {
@@ -62,17 +125,7 @@ function getImportSite(node: ts.Node, checker: Checker): ImportSite | null {
   }
 
   if (ts.isCallExpression(node)) {
-    let callee = node.expression;
-    while (
-      ts.isParenthesizedExpression(callee) ||
-      ts.isAsExpression(callee) ||
-      ts.isNonNullExpression(callee) ||
-      ts.isTypeAssertion(callee) ||
-      ts.isSatisfiesExpression(callee)
-    ) {
-      callee = callee.expression;
-    }
-
+    const callee = unwrap(node.expression);
     if (callee.kind === ts.SyntaxKind.ImportKeyword) {
       return { node, argument: node.arguments[0], mode: "module", phase: "runtime" };
     }

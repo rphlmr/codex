@@ -115,6 +115,7 @@ export function prepareAdoption(command: Command) {
 
   return {
     report,
+    observations: current.observations,
     json: { mode, counts, file: baselineFile, written: write, status, comparison },
     text: (messages: ReadonlyMap<Issue, string>) =>
       describeResult({ mode, current, comparison, messages }),

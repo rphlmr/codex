@@ -9,7 +9,7 @@ import type {
   Selection,
 } from "../engine/model/contract.ts";
 import type { Entry, Observation } from "./contract.ts";
-import { getSubjectKey } from "../engine/model/contract.ts";
+import { getPublicListIssue, getSubjectKey } from "../engine/model/contract.ts";
 
 function getCycleEntry(link: CyclicImport): Entry {
   const { file, target, phase, code, start, end, via } = link;
@@ -101,10 +101,12 @@ export function collectObservations(report: Report, evidence: Evidence): Observa
     // One import statement can have distinct type and runtime edges, or several forbidden members.
     if (bindings?.length) {
       for (const binding of bindings) {
+        const diagnostic = binding.dependency ? issue : getPublicListIssue(site);
         observations.push({
           ...site,
+          issue: diagnostic,
           binding: binding.exported ?? "*",
-          entry: getFinding({ issue, evidence, binding }),
+          entry: getFinding({ issue: diagnostic, evidence, binding }),
         });
       }
     } else if (matches && matches.length) {

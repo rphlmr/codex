@@ -192,6 +192,16 @@ Exit codes: 0 successful, 1 violations or stale baseline, 2 incomplete scan or i
       : (await import("./messages.public.ts")).createMessageFormatter(report, messagePolicy);
   const displayed = issues.map((issue) => ({ issue, message: advice?.(issue) ?? issue.message }));
 
+  // A single strict finding can represent bindings with different project advice.
+  const messages = new Map(displayed.map(({ issue, message }) => [issue, message]));
+  if (adoption?.observations && advice) {
+    for (const { issue } of adoption.observations) {
+      if (issue && !messages.has(issue)) {
+        messages.set(issue, advice(issue));
+      }
+    }
+  }
+
   adoption?.save?.();
 
   if (values.json) {
@@ -225,7 +235,6 @@ Exit codes: 0 successful, 1 violations or stale baseline, 2 incomplete scan or i
     }
 
     if (adoption) {
-      const messages = new Map(displayed.map(({ issue, message }) => [issue, message]));
       console.log(adoption.text(messages).join("\n"));
     }
 

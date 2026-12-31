@@ -214,6 +214,58 @@ await describe("adopting a copied checker", async () => {
     assert.doesNotMatch(changed.stdout, /readFile/);
   });
 
+  await it("should name each new local export alongside a known forward", () => {
+    using app = makeCart();
+    app.write(appFile, "export const value = 1;");
+    const prefix = 'import {value} from "./item.js"; const local = 1; type Size = number;';
+    app.write("src/cart/contract.ts", `${prefix} export {value};`);
+    app.check(["--baseline", "init"]);
+    app.write("src/cart/contract.ts", `${prefix} export {value, local, type Size};`);
+    const changed = app.check(["--ratchet"], 1);
+    assert.match(changed.stdout, /\[new public_list\] local /);
+    assert.match(changed.stdout, /\[new public_list\] Size /);
+    assert.doesNotMatch(changed.stdout, /new public_forward/);
+  });
+
+  await it("should format secondary member rules before writing or reporting the baseline", () => {
+    using app = makeCart();
+    const command = "tools/architecture/custom.ts";
+    app.write(
+      command,
+      [
+        'import { runChecker } from "./definitions/cli.public.ts";',
+        'process.exitCode = await runChecker({ project: () => import("./project.ts"),',
+        '  messages: { restricted_import: ({issue}) => "Advice for " + issue.ruleId } });',
+      ].join("\n"),
+    );
+    app.configure(
+      [
+        'import { defineProject } from "./definitions/project.public.ts";',
+        'import { defineRules } from "./definitions/rules.public.ts";',
+        'export default defineProject({ rules: [defineRules("forbid-import", {',
+        '  "cart/read": { target: "node:fs", members: ["readFile"], message: "Read." },',
+        '  "cart/write": { target: "node:fs", members: ["writeFile"], message: "Write." },',
+        "})] });",
+      ].join("\n"),
+    );
+    app.write(appFile, 'import { readFile, writeFile } from "node:fs";');
+    const invalid = "tools/architecture/invalid.ts";
+    app.write(
+      invalid,
+      app
+        .read(command)
+        .replace('"Advice for " + issue.ruleId', 'issue.ruleId === "cart/write" ? "" : undefined'),
+    );
+    assert.match(app.run({ args: [invalid, "--baseline", "init"], exit: 2 }).stderr, /nonempty/);
+    assert.ok(!existsSync(join(app.root, file)));
+    app.write(appFile, 'import { readFile } from "node:fs";');
+    app.check(["--baseline", "init"]);
+    app.write(appFile, 'import { readFile, writeFile } from "node:fs";');
+    const changed = app.run({ args: [command, "--ratchet"], exit: 1 });
+    assert.match(changed.stdout, /writeFile .*node:fs.*Advice for cart\/write/);
+    assert.doesNotMatch(changed.stdout, /Advice for cart\/read/);
+  });
+
   await it("should reject incompatible modes, scoped writes, invalid inputs and incomplete checks", () => {
     using app = makeCart();
     for (const args of [

@@ -181,6 +181,34 @@ await describe("reviewed architecture debt", async () => {
     );
   });
 
+  await it("should retire only the forward when a mixed list becomes local", () => {
+    const source = 'import { value } from "./item.js"; const local = 1; type Size = number;';
+    using app = makeProject({
+      [item]: "export const value = 2;",
+      [contract]: `${source} export { value, local, type Size };`,
+    });
+    const mixed = project.discover({ root: app.root });
+    assert.deepEqual(
+      mixed.report.issues.map(({ code }) => code),
+      ["public_forward"],
+    );
+    app.write(contract, `${source} export { type Size, local };`);
+    const local = project.discover({ root: app.root });
+    const result = compareBaseline({ current: local, baseline: mixed.baseline });
+    assert.equal(result.status, "stale");
+    assert.equal(result.known, 2);
+    assert.deepEqual(
+      result.retired.map(({ code }) => code),
+      ["public_forward"],
+    );
+    const restored = compareBaseline({ current: mixed, baseline: local.baseline });
+    assert.deepEqual(
+      restored.added.map(({ binding }) => binding),
+      ["value"],
+    );
+    assert.equal(restored.known, 2);
+  });
+
   await it("should retire a forbidden member without accepting its return or another alias of the same member", () => {
     const policy = defineProject({
       rules: [

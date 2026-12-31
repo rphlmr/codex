@@ -29,6 +29,7 @@ function getName(node: ts.SignatureDeclaration) {
 function getInterface(node: ts.SignatureDeclaration) {
   if (
     ts.isFunctionTypeNode(node) ||
+    ts.isConstructorTypeNode(node) ||
     ts.isMethodSignatureDeclaration(node) ||
     ts.isCallSignatureDeclaration(node) ||
     ts.isConstructSignatureDeclaration(node)

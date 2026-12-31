@@ -261,6 +261,17 @@ export interface Evidence {
   readonly subjects: Map<string, string>;
 }
 
+/** Local exports retain the same identity when a neighboring re-export is removed. */
+export function getPublicListIssue({ file, line, column }: Location) {
+  return {
+    file,
+    line,
+    column,
+    code: "public_list" as const,
+    message: "Export each public declaration at its definition.",
+  };
+}
+
 /** Join a finding to compiler facts within one scan, before discarding positions. */
 export function getSiteKey({ file, line, column }: Location) {
   return JSON.stringify([file, line, column]);

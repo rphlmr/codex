@@ -48,6 +48,37 @@ await describe("loader and interface bindings", async () => {
     );
   });
 
+  await it("should follow wrapped factories and ambient loaders without accepting local lookalikes", () => {
+    const load = 'require("../catalog/store.cjs");';
+    const cases = {
+      "ambient.cts": "declare const require: NodeRequire;",
+      "declared.cts": "declare function require(key: string): unknown;",
+      "named.mts":
+        'import {createRequire} from "node:module"; const require = ((createRequire)(import.meta.url) as NodeRequire);',
+      "namespace.mjs":
+        'import * as Module from "node:module"; const require = (Module.createRequire(import.meta.url));',
+      "default.mjs":
+        'import Module from "module"; const require = (Module).createRequire(import.meta.url);',
+    };
+    using project = makeProject({
+      ...Object.fromEntries(
+        Object.entries(cases).map(([name, prefix]) => [`src/cart/${name}`, `${prefix} ${load}`]),
+      ),
+      "src/cart/fake.mjs": `import Module from "other"; const require = Module.createRequire(import.meta.url); ${load}`,
+      "src/catalog/store.cjs": "module.exports = 1;",
+    });
+    assert.deepEqual(
+      project
+        .scan()
+        .issues.filter(({ code }) => code === "private_import")
+        .map(({ file }) => file)
+        .toSorted(),
+      Object.keys(cases)
+        .map((name) => `src/cart/${name}`)
+        .toSorted(),
+    );
+  });
+
   await it("should review all selected interface signature forms and block unrelated methods", () => {
     using project = makeProject({
       "src/bus/port.ts": [
@@ -56,6 +87,8 @@ await describe("loader and interface bindings", async () => {
         "  stop(a:string, b:string, c:string): void;",
         "  (a:string, b:string, c:string): void;",
         "  new (a:string, b:string, c:string): Handlers;",
+        "  create: new (a:string, b:string, c:string) => Handlers;",
+        "  base: abstract new (a:string, b:string, c:string) => Handlers;",
         "}",
         "interface Other { stop(a:string, b:string, c:string): void; }",
       ].join("\n"),
@@ -65,11 +98,11 @@ await describe("loader and interface bindings", async () => {
     });
     assert.deepEqual(
       issues.map(({ line }) => line),
-      [7],
+      [9],
     );
     assert.deepEqual(
       reviews.map(({ line }) => line),
-      [2, 3, 4, 5],
+      [2, 3, 4, 5, 6, 7],
     );
   });
 });

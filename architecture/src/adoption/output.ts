@@ -19,11 +19,9 @@ function describeNew(
   if (issue) {
     const rule = "ruleId" in issue && issue.ruleId ? ` ${issue.ruleId}` : "";
 
-    const member = binding ? `${binding} → ` : "";
-    const origin =
-      binding && "dependency" in entry && entry.dependency
-        ? `${member}${entry.dependency.specifier}  `
-        : "";
+    const source =
+      "dependency" in entry && entry.dependency ? ` → ${entry.dependency.specifier}` : "";
+    const origin = binding ? `${binding}${source}  ` : "";
 
     return `${location} [new ${issue.code}${rule}] ${origin}${messages.get(issue) ?? issue.message}`;
   }

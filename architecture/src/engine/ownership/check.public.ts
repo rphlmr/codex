@@ -8,6 +8,7 @@ import type {
   ModuleConventions,
   Review,
 } from "../model/contract.ts";
+import { getPublicListIssue } from "../model/contract.ts";
 import type { ModuleCheck } from "./contract.ts";
 
 function checkLoads({ facts, conventions }: ModuleCheck) {
@@ -92,11 +93,7 @@ export function checkModule(input: ModuleCheck & { readonly evidence?: Evidence 
         message: "Share one public contract or import the original public type directly.",
       };
     } else if (kind === "list") {
-      issue = {
-        ...site,
-        code: "public_list",
-        message: "Export each public declaration at its definition.",
-      };
+      issue = getPublicListIssue(site);
     } else {
       issue = {
         ...site,
