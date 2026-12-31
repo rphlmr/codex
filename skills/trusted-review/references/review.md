@@ -9,6 +9,18 @@ Check repository fit and unnecessary complexity when they have concrete impact.
 A missing state machine, duplicated helper, naming preference, or simpler
 alternative alone is not a defect or release blocker.
 
+For a changed lifecycle, trace a real caller through the transition and
+effect. Compare with the statechart when available. Check whether a caller
+can bypass a guard, suppress an observation, or apply a stale result. Try
+the nearest invalid case and verify which effect the owner prevents.
+
+Choose a counterexample that fits the changed guarantee. For a scoped read,
+try an empty reply for the wrong selection. For a queued write, change
+permissions while it waits and check both execution and replay. For an
+atomic update, inspect what survives a partial failure or competing write.
+For a portability claim, look for a second consumer that can run without
+the original host. Report missing evidence separately from observed defects.
+
 For each finding:
 - Establish a reachable trigger, violated contract, and user or data impact.
 - Link the smallest useful source location and supporting evidence.

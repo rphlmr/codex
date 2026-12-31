@@ -46,7 +46,14 @@ If an approach fails, investigate and try another within scope. Ask before
 substituting a different outcome. If part of the task is blocked, finish
 what you can and explain the remaining gap.
 
-Verify the result against the requested behavior and acceptance criteria.
+Start with a real caller and identify who owns the decision. When callers
+must agree, derive their behavior from one rule. If correctness depends on
+remembering a step, enforce it in the API or check it at the boundary.
+
+Verify the acceptance criteria through the smallest consumer that can observe
+the requested behavior. For a bug, reproduce the failure when possible and
+confirm the regression test catches it. Extend existing coverage when it
+exercises the same path.
 Report material gaps, including checks you could not run.
 
 ## Concurrent work

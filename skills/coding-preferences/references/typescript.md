@@ -18,6 +18,12 @@ paths:
   so the narrow inferred type survives.
 - Derive types from their source instead of restating them: `z.output<typeof
   RuleSchema>`, `ReturnType<typeof createFlowMachine>`, indexed access types.
+- When swapping two IDs would target the wrong resource, preserve distinct
+  ID types from the owning schema through the last consumer. For an operation
+  restricted to one phase, require the evidence that phase produces.
+- Verify type guarantees with the project's type checker. Compile a valid
+  call and a negative assertion against the public API. Try a variable too
+  when a fresh object literal would trigger an excess property check.
 - Store a category or state as a text enum (`topic: "playground" |
   "bug_repro"`), never as a boolean flag, even when only one value is
   special, in schemas, stored records, and API contracts. A checkbox in the UI
@@ -44,8 +50,12 @@ paths:
 
 - Declare exported and top-level functions with `function`. Use arrow
   functions for inline callbacks and short object members.
-- Take an options object, destructured in the signature, once a function needs
-  more than two parameters or any optional one.
+- For APIs you own, destructure an options object when a function needs more
+  than two parameters or any optional one.
+- Preserve signatures imposed by frameworks and external APIs. Prefer their
+  exported types or let TypeScript infer callback parameters. Derive types from
+  the API when possible, for example with `ReturnType<typeof factory>`,
+  instead of redeclaring the contract.
 - Build services as factories: `createSubscriptionService(dependencies)` takes
   a typed `SubscriptionServiceDependencies` object and returns an object of
   named inner functions. Use classes only for errors and stateful resources.
@@ -101,6 +111,6 @@ paths:
   `new RegExp` on external input, wrap only that call and return the fallback.
 - Swallow an error only in best-effort side work whose failure must not break
   the main flow, such as user-supplied callbacks, and log it with context.
-- When one plugin, rule, or batch item fails, isolate it: log it with context,
-  turn it into a result such as an issue or `undefined`, and continue.
+- If a plugin, rule, or batch item fails, report the failure with context
+  and continue independent work. Never report an incomplete check as passing.
 - Use `try/finally` for cleanup or rescheduling that must run either way.

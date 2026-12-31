@@ -7,7 +7,29 @@ This repository is the source of truth for:
 - custom skills and their evaluation fixtures;
 - global `AGENTS.md`, the coding-preferences skill, and reply style;
 - recommended Codex configuration;
+- a copyable architecture checker for JavaScript and TypeScript projects;
 - bilingual Raycast snippets for AI collaboration.
+
+## Architecture checks
+
+The [architecture checker](architecture/README.md) lets a cart import the
+catalog's public contract and rejects a direct import of its database client.
+Copy it into your repo and define your own boundaries in
+[`project.ts`](architecture/src/project.ts). It runs independently of Codex.
+
+For an existing project with its dependencies installed, run these commands
+from this checkout with Node.js 24.24 or newer. The checker gets its own
+compiler and lockfile under `tools/architecture/`.
+
+```sh
+node architecture/copy.ts --isolate-deps /path/to/project
+cd /path/to/project
+npm ci --prefix tools/architecture --ignore-scripts
+node tools/architecture/check.ts --discover
+```
+
+In a new project, [test a boundary before writing application code](architecture/src/README.md#try-a-decision-before-writing-app-code).
+In an existing codebase, [record the violations you have reviewed and block new ones in CI](architecture/src/ADOPTION.md).
 
 ## Coding benchmark
 
@@ -182,7 +204,7 @@ review delegates only when the user asks for independence or delegation.
 | `apple-hig` | Look up current Apple design guidance when the decision needs it | Explicit `$apple-hig` |
 | `brainstorm` | Reach an agreed design before implementation | Explicit `$brainstorm` |
 | `commit-message` | Produce one staged-only Conventional Commit message | Explicit `$commit-message` |
-| `coding-preferences` | Apply personal code style and scoped language/framework preferences | Explicit `$coding-preferences` |
+| `coding-preferences` | Apply code style, contract, persistence, testing and framework preferences | Explicit `$coding-preferences` |
 | `devrel-voice` | Write developer content using the approved voice reference | Explicit `$devrel-voice` |
 | `openai-reference` | Answer factual OpenAI questions from relevant official sources | Explicit `$openai-reference` |
 | `pr-changelog` | Write a short PR changelog or release notes from the complete committed branch changeset | Explicit `$pr-changelog` |
@@ -310,23 +332,27 @@ Manual text-file edits use the dedicated `apply_patch` tool for native
 file-change reporting. Formatters, generators, package managers, and binary or
 rich-document tools keep their own workflows.
 
-The global `AGENTS.md` leaves model and reasoning effort selection to Codex
-and your settings. It covers engineering judgment, verification, independent
+The global `AGENTS.md` gives each decision one owner and asks for verification
+through a real consumer. It covers model selection, independent
 reviews, scannable replies, language preferences, and concise PR descriptions.
 Code and code comments are written in English regardless of the conversation language.
 French discussions retain familiar English developer terms and borrowed
 words rather than forcing French translations, including "lazy lookups",
 "tests red", "buzz", and "spoiler". Familiar English technical expressions
 stay intact instead of having individual words translated.
-The `coding-preferences` skill groups all six original rule files under
-`skills/coding-preferences/references/`, with their contents and paths metadata
-preserved. Its entrypoint loads only the references relevant to the task.
-Invoke `$coding-preferences` when you want these preferences applied. It does
-not automatically activate during coding or review.
-When invoked, these preferences also supply defaults for new projects.
+
+Invoke [`$coding-preferences`](skills/coding-preferences/SKILL.md) to load
+only the guides relevant to the task. The skill is opt-in and supplies
+defaults for new projects. It covers feature ownership, type guarantees and
+testing valid and invalid calls through the same public entry. The
+[contracts guide](skills/coding-preferences/references/contracts.md) covers
+authorization, reply matching and uncertain delivery. The
+[persistence guide](skills/coding-preferences/references/persistence.md)
+covers transaction boundaries, concurrent writes and query behavior.
 Repository formatter, lint rules, and explicit project requirements take precedence.
-The separate `$state-machines` skill is on demand too: it covers machine-first
-design and identifying implicit transitions, without changing ordinary coding tasks.
+Use [`$state-machines`](skills/state-machines/SKILL.md) for statecharts,
+cancellation and retries. [`$trusted-review`](skills/trusted-review/SKILL.md)
+traces lifecycle changes from the caller to the effect. Both remain opt-in.
 `output-styles/scannable.md` is always applied through the global instructions,
 with its path resolved under `CODEX_HOME` when set. Explicit user-requested
 formats and exact output contracts still take precedence.
@@ -382,6 +408,7 @@ any other `[agents]` settings, then start a new Codex chat to load the cleanup.
 ├── update-config.sh
 ├── sync-skills.sh
 ├── sync-agents-md.sh
+├── architecture/
 ├── codex-usage/
 └── script/build_and_run.sh
 ```

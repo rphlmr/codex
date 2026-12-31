@@ -11,6 +11,11 @@ paths:
 - Use `useEffect` only to synchronize with external systems such as I/O,
   subscriptions, timers, DOM APIs, iframe APIs, or browser APIs.
 - Keep state as local as practical.
+- Give shared work the narrowest owner that spans all subscribers. Keep
+  work that must survive navigation outside the departing view. Cleanup
+  releases that view's subscription. Mount two consumers, unmount one and
+  verify the other still receives the result. Check that remounting leaves
+  no duplicate subscriptions.
 - Load and mutate data through the framework's data APIs when the app has
   them, such as React Router loaders, actions, and fetchers, and read pending
   and error state from `useNavigation`, `fetcher.state`, and the error
