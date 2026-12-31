@@ -8,8 +8,12 @@ paths:
 Follow the project's structure and boundary rules, including
 `tools/architecture/project.ts` when present. Use these defaults for new code.
 
-- Group code by feature. Put types, schemas, and inputs in `contract.ts`,
-  public operations in `*.public.ts`, and private I/O in `service.ts`.
+- Group code by feature. Ask which files would disappear if the feature went
+  away. Keep a small operation in one file until it needs private helpers.
+  When splitting it, put types, schemas, and inputs in `contract.ts`, public
+  operations in `*.public.ts`, and private I/O in `service.ts`.
+- Move behavior to the nearest common owner when independent consumers need
+  it to evolve together. Similar code alone is weak evidence for sharing.
 - Use another feature's public entries for all imports, including type
   imports and imports through path aliases.
 - In public entries, export declarations where you define them. Don't use

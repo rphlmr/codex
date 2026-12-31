@@ -332,8 +332,8 @@ Manual text-file edits use the dedicated `apply_patch` tool for native
 file-change reporting. Formatters, generators, package managers, and binary or
 rich-document tools keep their own workflows.
 
-The global `AGENTS.md` leaves model and reasoning effort selection to Codex
-and your settings. It covers engineering judgment, verification, independent
+The global `AGENTS.md` gives each decision one owner and asks for verification
+through a real consumer. It covers model selection, independent
 reviews, scannable replies, language preferences, and concise PR descriptions.
 Code and code comments are written in English regardless of the conversation language.
 French discussions retain familiar English developer terms and borrowed
@@ -343,10 +343,12 @@ stay intact instead of having individual words translated.
 
 Invoke [`$coding-preferences`](skills/coding-preferences/SKILL.md) to load
 only the guides relevant to the task. The skill is opt-in and supplies
-defaults for new projects.
+defaults for new projects. It covers feature ownership, type guarantees and
+testing valid and invalid calls through the same public entry.
 Repository formatter, lint rules, and explicit project requirements take precedence.
-The separate `$state-machines` skill is on demand too: it covers machine-first
-design and identifying implicit transitions, without changing ordinary coding tasks.
+Use [`$state-machines`](skills/state-machines/SKILL.md) for statecharts,
+cancellation and retries. [`$trusted-review`](skills/trusted-review/SKILL.md)
+traces lifecycle changes from the caller to the effect. Both remain opt-in.
 `output-styles/scannable.md` is always applied through the global instructions,
 with its path resolved under `CODEX_HOME` when set. Explicit user-requested
 formats and exact output contracts still take precedence.

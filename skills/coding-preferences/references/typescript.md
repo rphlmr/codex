@@ -18,6 +18,12 @@ paths:
   so the narrow inferred type survives.
 - Derive types from their source instead of restating them: `z.output<typeof
   RuleSchema>`, `ReturnType<typeof createFlowMachine>`, indexed access types.
+- When swapping two IDs would target the wrong resource, preserve distinct
+  ID types from the owning schema through the last consumer. For an operation
+  restricted to one phase, require the evidence that phase produces.
+- Verify type guarantees with the project's type checker. Compile a valid
+  call and a negative assertion against the public API. Try a variable too
+  when a fresh object literal would trigger an excess property check.
 - Store a category or state as a text enum (`topic: "playground" |
   "bug_repro"`), never as a boolean flag, even when only one value is
   special, in schemas, stored records, and API contracts. A checkbox in the UI

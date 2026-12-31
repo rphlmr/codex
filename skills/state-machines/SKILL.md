@@ -31,17 +31,34 @@ An assessment does not authorize converting the code unless changes are requeste
 
 ## Model the flow
 
-Enumerate the relevant states, events, allowed transitions, guards, and effects.
+Before changing a coordinated lifecycle, sketch its statechart in the plan.
+A short text diagram is enough. Show the initial state, events, guards,
+effects and outcomes. Include nested or parallel states where relevant.
 State the invariants and how unhandled events behave.
-Callers send events; the model decides transitions and effects. A machine that
-only mirrors decisions made elsewhere does not enforce the flow's rules.
 
-For cancellable or restartable operations, define how late completions are
-associated with their originating operation. Verify that a stale result cannot
-complete or alter a newer operation.
+Callers send intents and observations. Send related inputs together. Let
+the owner decide transitions, timers, retries and completion. Derive action
+availability and execution from the same guard. Pass cancellation through
+to the underlying work where supported. Associate each completion with its
+originating operation and ignore stale results even if cancellation fails.
 
-Test meaningful state/event sequences without the UI, including rejected
-events and plausible races. Verify both the next state and allowed effects.
+Test meaningful sequences with controlled completion order. For example,
+cancel A, start B, then deliver A's success or failure before and after B
+finishes. Verify both the state and observable effects, such as which file
+gets downloaded. Check the caller too when it can discard events or start
+effects on its own.
+
+## Retrying writes
+
+When a write may already have taken effect, reconcile an unknown outcome
+using the original request identity before issuing another write. Follow
+the service's idempotency contract. Treat edited input as a new submission.
+Recheck authority and any required revision at dispatch, including retries.
+
+Bind confirmation to the attempt and facts shown. After switching away and
+back, an old callback must have no effect. Before chaining writes, verify
+that the reply belongs to the expected operation and resource. Test a valid
+reply for B during A and assert that the next write never runs.
 
 ## Fit the repository
 
