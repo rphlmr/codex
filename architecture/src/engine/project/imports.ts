@@ -56,7 +56,17 @@ function isFactory(expression: ts.Expression, checker: Checker) {
       if (!binding) {
         return false;
       }
-      const clause = ts.isNamespaceImport(binding) ? binding.parent : binding;
+      if (ts.isImportSpecifier(binding)) {
+        const name = (binding.propertyName ?? binding.name).text;
+        if (binding.isTypeOnly || (name !== "Module" && name !== "default")) {
+          return false;
+        }
+      }
+      const clause = ts.isImportSpecifier(binding)
+        ? binding.parent.parent
+        : ts.isNamespaceImport(binding)
+          ? binding.parent
+          : binding;
       if (!ts.isImportClause(clause) || clause.phaseModifier === ts.SyntaxKind.TypeKeyword) {
         return false;
       }
@@ -68,6 +78,18 @@ function isFactory(expression: ts.Expression, checker: Checker) {
       );
     }) ?? false
   );
+}
+
+function isAmbientVariable(variable: ts.VariableDeclaration) {
+  for (let node: ts.Node = variable.parent; !ts.isSourceFile(node); node = node.parent) {
+    if (
+      (ts.isVariableStatement(node) || ts.isModuleDeclaration(node)) &&
+      node.modifiers?.some(ts.isDeclareKeyword)
+    ) {
+      return true;
+    }
+  }
+  return false;
 }
 
 function isLoader(callee: ts.Identifier, checker: Checker) {
@@ -90,8 +112,7 @@ function isLoader(callee: ts.Identifier, checker: Checker) {
     if (!ts.isVariableDeclaration(local)) {
       return false;
     }
-    const statement = local.parent.parent;
-    if (ts.isVariableStatement(statement) && statement.modifiers?.some(ts.isDeclareKeyword)) {
+    if (isAmbientVariable(local)) {
       continue;
     }
     const factory = local.initializer && unwrap(local.initializer);

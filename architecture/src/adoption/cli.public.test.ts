@@ -264,6 +264,12 @@ await describe("adopting a copied checker", async () => {
     const changed = app.run({ args: [command, "--ratchet"], exit: 1 });
     assert.match(changed.stdout, /writeFile .*node:fs.*Advice for cart\/write/);
     assert.doesNotMatch(changed.stdout, /Advice for cart\/read/);
+    const json = JSON.parse(app.run({ args: [command, "--ratchet", "--json"], exit: 1 }).stdout);
+    assert.equal(json.issues.length, 1);
+    assert.equal(json.issues[0].displayMessage, "Advice for cart/read");
+    const added = json.adoption.comparison.added[0].issue;
+    assert.equal(added.displayMessage, "Advice for cart/write");
+    assert.match(added.message, /^Write\./);
   });
 
   await it("should reject incompatible modes, scoped writes, invalid inputs and incomplete checks", () => {

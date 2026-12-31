@@ -190,10 +190,8 @@ Exit codes: 0 successful, 1 violations or stale baseline, 2 incomplete scan or i
     messagePolicy === undefined
       ? undefined
       : (await import("./messages.public.ts")).createMessageFormatter(report, messagePolicy);
-  const displayed = issues.map((issue) => ({ issue, message: advice?.(issue) ?? issue.message }));
-
   // A single strict finding can represent bindings with different project advice.
-  const messages = new Map(displayed.map(({ issue, message }) => [issue, message]));
+  const messages = new Map(issues.map((issue) => [issue, advice?.(issue) ?? issue.message]));
   if (adoption?.observations && advice) {
     for (const { issue } of adoption.observations) {
       if (issue && !messages.has(issue)) {
@@ -205,6 +203,23 @@ Exit codes: 0 successful, 1 violations or stale baseline, 2 incomplete scan or i
   adoption?.save?.();
 
   if (values.json) {
+    const display = (issue: Issue) => ({ ...issue, [key]: messages.get(issue) ?? issue.message });
+    const result = adoption?.json;
+    const comparison = result?.comparison;
+    const details =
+      advice && comparison
+        ? {
+            ...result,
+            comparison: {
+              ...comparison,
+              added: comparison.added.map((observation) =>
+                observation.issue
+                  ? { ...observation, issue: display(observation.issue) }
+                  : observation,
+              ),
+            },
+          }
+        : result;
     const reviewItems = advice
       ? reviews.map((item) => ({ ...item, [key]: item.message }))
       : reviews;
@@ -212,10 +227,8 @@ Exit codes: 0 successful, 1 violations or stale baseline, 2 incomplete scan or i
       JSON.stringify({
         files,
         imports: dependencies.length,
-        issues: advice
-          ? displayed.map(({ issue, message }) => ({ ...issue, [key]: message }))
-          : issues,
-        ...(adoption && { adoption: adoption.json }),
+        issues: advice ? issues.map(display) : issues,
+        ...(details && { adoption: details }),
         ...(reviews.length || compact ? { reviews: reviewItems } : {}),
         ...(explained ? { sources: explained } : {}),
         ...(traced ? { dependencies: traced } : {}),
@@ -239,7 +252,7 @@ Exit codes: 0 successful, 1 violations or stale baseline, 2 incomplete scan or i
     }
 
     if (!adoption || values.details) {
-      for (const { issue, message } of displayed) {
+      for (const [issue, message] of messages) {
         console.log(
           compact ? `${issue.file}:${issue.line} [issue] ${message}` : formatIssue(issue, message),
         );

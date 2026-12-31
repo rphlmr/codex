@@ -51,6 +51,10 @@ await describe("loader and interface bindings", async () => {
   await it("should follow wrapped factories and ambient loaders without accepting local lookalikes", () => {
     const load = 'require("../catalog/store.cjs");';
     const cases = {
+      "exported.mjs":
+        'import { Module as NodeModule } from "node:module"; const require = NodeModule.createRequire(import.meta.url);',
+      "renamed.mjs":
+        'import { default as Module } from "node:module"; const require = Module.createRequire(import.meta.url);',
       "ambient.cts": "declare const require: NodeRequire;",
       "declared.cts": "declare function require(key: string): unknown;",
       "named.mts":
@@ -76,6 +80,18 @@ await describe("loader and interface bindings", async () => {
       Object.keys(cases)
         .map((name) => `src/cart/${name}`)
         .toSorted(),
+    );
+  });
+
+  await it("should keep runtime requires with an ambient global from a source file", () => {
+    using project = makeProject({
+      "src/cart/globals.ts": "export {}; declare global { var require: (id:string) => unknown; }",
+      "src/cart/main.cjs": 'require("../catalog/store.cjs"); ((require))("../catalog/store.cjs");',
+      "src/catalog/store.cjs": "module.exports = 1;",
+    });
+    assert.deepEqual(
+      project.scan().issues.map(({ code }) => code),
+      ["private_import", "private_import"],
     );
   });
 
