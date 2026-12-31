@@ -383,7 +383,8 @@ Local helpers inside callbacks still receive the normal check.
 
 Groups in `defineProject({ rules: [orders, shipping] })` run in declaration order. Use
 [defineRules](definitions/rules.public.ts) to name each decision. The first matching import
-rule supplies the message and `ruleId`. A violation on the same edge remains in `boundary`.
+rule supplies the strict message and `ruleId`. For member restrictions, the baseline
+uses the first applicable rule for each forbidden binding. A violation on the same edge remains in `boundary`.
 Use the same fields for a literal target and a predicate over a resolved import.
 Treat scan inputs as read-only. Source, dependency and selection records are
 frozen. A callback that needs to sort members should use a copy or `toSorted`.
@@ -438,7 +439,9 @@ selected members. `report.selected` holds the normalized paths in scope.
   local dependency external. Provide explicit `paths` matching the application
   and check them with `--trace-imports`. Validate bundler-only aliases separately.
 - Literal imports, re-exports, import types and direct `require()` calls are
-  checked. Computed module names are reported. Runtime loading, arbitrary
+  checked. A local function named `require` is ignored. A local `require` created
+  directly with a named `createRequire` import from `node:module` or `module`
+  is recognized. Computed module names are reported. Runtime loading, arbitrary
   value flow and wrapper semantics need additional tests.
 - Global checks follow initializers within a file. Registry checks verify
   import edges. Keep tests for runtime registration, cancellation, permissions

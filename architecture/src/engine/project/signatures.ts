@@ -2,6 +2,7 @@ import type { Checker } from "typescript/sync";
 import * as ts from "typescript/ast";
 
 import type { Location } from "../model/contract.ts";
+import { getCalleeOrigin } from "./origins.ts";
 import type { Signature } from "../rules/contract.ts";
 
 function getName(node: ts.SignatureDeclaration) {
@@ -26,7 +27,12 @@ function getName(node: ts.SignatureDeclaration) {
 }
 
 function getInterface(node: ts.SignatureDeclaration) {
-  if (ts.isFunctionTypeNode(node)) {
+  if (
+    ts.isFunctionTypeNode(node) ||
+    ts.isMethodSignatureDeclaration(node) ||
+    ts.isCallSignatureDeclaration(node) ||
+    ts.isConstructSignatureDeclaration(node)
+  ) {
     for (let cursor = node.parent; !ts.isSourceFile(cursor); cursor = cursor.parent) {
       if (ts.isInterfaceDeclaration(cursor)) {
         return cursor.name.text;
@@ -111,37 +117,15 @@ function getOptions(node: ts.SignatureDeclaration, checker: Checker): Signature[
     return null;
   }
 
-  const symbol = checker.getSymbolAtLocation(callee);
-  const local = symbol?.declarations.find((item) => !/\.d\.[cm]?ts$/.test(item.path));
-
-  if (!local) {
-    return { constructorName: callee.text, module: null, argument, property: field.name.text };
-  }
-
-  const binding = ts.isImportSpecifier.Handle(local) ? local.resolve() : undefined;
-
-  if (!binding || binding.isTypeOnly) {
-    return null;
-  }
-
-  const clause = binding.parent.parent;
-  const statement = clause.parent;
-
-  if (
-    !ts.isImportClause(clause) ||
-    clause.phaseModifier === ts.SyntaxKind.TypeKeyword ||
-    !ts.isImportDeclaration(statement) ||
-    !ts.isStringLiteralLikeNode(statement.moduleSpecifier)
-  ) {
-    return null;
-  }
-
-  return {
-    constructorName: (binding.propertyName ?? binding.name).text,
-    module: statement.moduleSpecifier.text,
-    argument,
-    property: field.name.text,
-  };
+  const origin = getCalleeOrigin(callee, checker);
+  return (
+    origin && {
+      constructorName: origin.name,
+      module: origin.module,
+      argument,
+      property: field.name.text,
+    }
+  );
 }
 
 /** Preserve the immediate caller and the actual imported constructor, including renamed imports. */

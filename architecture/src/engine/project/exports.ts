@@ -1,6 +1,6 @@
 import * as ts from "typescript/ast";
 
-import type { Forward, ModuleFacts } from "../model/contract.ts";
+import type { ExportBinding, Forward, ModuleFacts } from "../model/contract.ts";
 import type { ExportsInput } from "./adapter.ts";
 import { createOriginResolver, getNames, getPropertyKey } from "./origins.ts";
 
@@ -12,7 +12,7 @@ function getReexports({
   statement: ts.ExportDeclaration;
   edges: ExportsInput["edges"];
   resolveOrigin: ReturnType<typeof createOriginResolver>;
-}): { forwards: Forward[]; direct: boolean } {
+}): { forwards: Forward[]; locals: ExportBinding[]; direct: boolean } {
   const { exportClause, isTypeOnly } = statement;
   const dependency = edges.get(statement);
   const phase = isTypeOnly ? "type" : "runtime";
@@ -23,10 +23,12 @@ function getReexports({
     return {
       forwards: dependency ? [{ exported, dependency, member: { name: null, phase } }] : [],
       direct: false,
+      locals: [],
     };
   }
 
   const forwards: Forward[] = [];
+  const locals: ExportBinding[] = [];
   let direct = true;
 
   for (const specifier of exportClause.elements) {
@@ -50,10 +52,15 @@ function getReexports({
           phase: isTypeOnly || specifier.isTypeOnly ? "type" : binding.member.phase,
         },
       });
+    } else {
+      locals.push({
+        exported: specifier.name.text,
+        member: { name: local.text, phase: specifier.isTypeOnly ? "type" : phase },
+      });
     }
   }
 
-  return { forwards, direct };
+  return { forwards, locals, direct };
 }
 
 function getAccess(node: ts.Expression) {
@@ -187,14 +194,22 @@ export function readExports(input: ExportsInput) {
   for (const statement of source.statements) {
     if (ts.isExportDeclaration(statement)) {
       const clause = statement.exportClause;
-      const { forwards: exports, direct } = getReexports({ statement, edges, resolveOrigin });
+      const {
+        forwards: exports,
+        locals,
+        direct,
+      } = getReexports({ statement, edges, resolveOrigin });
 
       if (!clause || !ts.isNamedExports(clause) || clause.elements.length) {
         const site = locate(statement);
         aliases.push(
           direct
             ? { ...site, kind: "named", bindings: exports }
-            : { ...site, kind: exports.length ? "value" : "list", bindings: exports },
+            : {
+                ...site,
+                kind: exports.length ? "value" : "list",
+                bindings: [...exports, ...locals],
+              },
         );
       }
 

@@ -4,6 +4,7 @@ import * as ts from "typescript/ast";
 import type { Dependency, Location, Phase, Selection } from "../model/contract.ts";
 import type { CheckedModule } from "../rules/contract.ts";
 import type { ImportRequest, ModuleInput, Origin, ResolvePhase } from "./adapter.ts";
+import { getCalleeOrigin } from "./origins.ts";
 import { readExports } from "./exports.ts";
 import { createSyntaxReader } from "./syntax.ts";
 
@@ -18,7 +19,25 @@ interface LiteralSite extends ImportRequest {
   readonly node: ts.Node;
 }
 
-function getImportSite(node: ts.Node): ImportSite | null {
+function isLoader(callee: ts.Identifier, checker: Checker) {
+  const local = checker
+    .getSymbolAtLocation(callee)
+    ?.declarations.find((item) => !/\.d\.[cm]?ts$/.test(item.path));
+  if (!local) {
+    return true;
+  }
+  const factory = ts.isVariableDeclaration.Handle(local) ? local.resolve()?.initializer : undefined;
+  if (!factory || !ts.isCallExpression(factory) || !ts.isIdentifier(factory.expression)) {
+    return false;
+  }
+  const origin = getCalleeOrigin(factory.expression, checker);
+  return (
+    origin?.name === "createRequire" &&
+    (origin.module === "node:module" || origin.module === "module")
+  );
+}
+
+function getImportSite(node: ts.Node, checker: Checker): ImportSite | null {
   if (ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) {
     const erased = ts.isImportDeclaration(node)
       ? node.importClause?.phaseModifier === ts.SyntaxKind.TypeKeyword
@@ -43,13 +62,22 @@ function getImportSite(node: ts.Node): ImportSite | null {
   }
 
   if (ts.isCallExpression(node)) {
-    const callee = node.expression;
+    let callee = node.expression;
+    while (
+      ts.isParenthesizedExpression(callee) ||
+      ts.isAsExpression(callee) ||
+      ts.isNonNullExpression(callee) ||
+      ts.isTypeAssertion(callee) ||
+      ts.isSatisfiesExpression(callee)
+    ) {
+      callee = callee.expression;
+    }
 
     if (callee.kind === ts.SyntaxKind.ImportKeyword) {
       return { node, argument: node.arguments[0], mode: "module", phase: "runtime" };
     }
 
-    if (ts.isIdentifier(callee) && callee.text === "require") {
+    if (ts.isIdentifier(callee) && callee.text === "require" && isLoader(callee, checker)) {
       return { node, argument: node.arguments[0], mode: "require", phase: "runtime" };
     }
   }
@@ -278,7 +306,7 @@ export function readModule({ file, source, checker, resolve, syntax }: ModuleInp
 
   function visit(node: ts.Node) {
     reader?.visit(node);
-    const site = getImportSite(node);
+    const site = getImportSite(node, checker);
 
     if (site) {
       collect(site);

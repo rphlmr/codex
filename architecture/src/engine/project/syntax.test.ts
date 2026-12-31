@@ -4,6 +4,76 @@ import { describe, it } from "node:test";
 import type { Rules } from "../rules/contract.ts";
 import { codingPreset, makeProject } from "../../../test/project/fixture.ts";
 
+await describe("loader and interface bindings", async () => {
+  await it("should distinguish CommonJS loaders from shadowed functions", () => {
+    using project = makeProject({
+      "src/cart/main.cjs": [
+        'require("../catalog/store.cjs");',
+        '((require))("../catalog/store.cjs");',
+        'function run(require) { require("../catalog/store.cjs"); }',
+      ].join("\n"),
+      "src/cart/local.mjs": 'const require = key => key; require("../catalog/store.cjs");',
+      "src/catalog/store.cjs": "module.exports = 1;",
+    });
+    assert.deepEqual(
+      project.scan().issues.map(({ file, line, code }) => [file, line, code]),
+      [
+        ["src/cart/main.cjs", 1, "private_import"],
+        ["src/cart/main.cjs", 2, "private_import"],
+      ],
+    );
+  });
+
+  await it("should keep actual Node loaders and transparent TypeScript wrappers", () => {
+    using project = makeProject({
+      "src/cart/load.mts": [
+        'import {createRequire as loader} from "node:module";',
+        "const require = loader(import.meta.url);",
+        'require("../catalog/store.cjs");',
+      ].join("\n"),
+      "src/cart/local.mts": [
+        "function createRequire() { return (key:string) => key; }",
+        "const require = createRequire();",
+        'require("../catalog/store.cjs");',
+      ].join("\n"),
+      "src/cart/main.cts": '(require as typeof require)!("../catalog/store.cjs");',
+      "src/catalog/store.cjs": "module.exports = 1;",
+    });
+    assert.deepEqual(
+      project.scan().issues.map(({ file, code }) => [file, code]),
+      [
+        ["src/cart/load.mts", "private_import"],
+        ["src/cart/main.cts", "private_import"],
+      ],
+    );
+  });
+
+  await it("should review all selected interface signature forms and block unrelated methods", () => {
+    using project = makeProject({
+      "src/bus/port.ts": [
+        "interface Handlers {",
+        "  start: (a:string, b:string, c:string) => void;",
+        "  stop(a:string, b:string, c:string): void;",
+        "  (a:string, b:string, c:string): void;",
+        "  new (a:string, b:string, c:string): Handlers;",
+        "}",
+        "interface Other { stop(a:string, b:string, c:string): void; }",
+      ].join("\n"),
+    });
+    const { issues, reviews } = project.scan({
+      rules: { maxParameters: 2, reviewInterface: (name) => name === "Handlers" },
+    });
+    assert.deepEqual(
+      issues.map(({ line }) => line),
+      [7],
+    );
+    assert.deepEqual(
+      reviews.map(({ line }) => line),
+      [2, 3, 4, 5],
+    );
+  });
+});
+
 await describe("global access", async () => {
   const rules = {
     globals: [

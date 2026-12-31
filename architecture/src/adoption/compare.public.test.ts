@@ -119,6 +119,68 @@ await describe("reviewed architecture debt", async () => {
     assert.equal(compare('import type { load } from "../catalog/item.js";').status, "regression");
   });
 
+  await it("should track independent member rules on one import without duplicating strict diagnostics", () => {
+    const policy = defineProject({
+      rules: [
+        defineRules("forbid-import", {
+          "orders/read": {
+            target: "node:fs",
+            members: ["readFileSync"],
+            message: "Use the reader.",
+          },
+          "orders/write": {
+            target: "node:fs",
+            members: ["writeFileSync"],
+            message: "Use the writer.",
+          },
+          "orders/both": {
+            target: "node:fs",
+            members: ["readFileSync", "writeFileSync"],
+            message: "Use storage.",
+          },
+        }),
+      ],
+    });
+    using app = makeProject({ [orders]: 'import { readFileSync } from "node:fs";' });
+    const { baseline } = policy.discover({ root: app.root });
+    app.write(orders, 'import { writeFileSync, readFileSync } from "node:fs";');
+    const current = policy.discover({ root: app.root });
+    assert.equal(current.report.issues.length, 1);
+    assert.match(current.report.issues[0]?.message ?? "", /reader/);
+    const change = compareBaseline({ current, baseline });
+    assert.equal(change.status, "regression");
+    assert.equal(change.known, 1);
+    assert.deepEqual(
+      change.added.map(({ entry }) => "ruleId" in entry && entry.ruleId),
+      ["orders/write"],
+    );
+    assert.match(change.added[0]?.issue?.message ?? "", /writer/);
+  });
+
+  await it("should track local additions beside a forwarded binding", () => {
+    const source = 'import { value } from "./item.js"; const local = 1;';
+    using app = makeProject({
+      [item]: "export const value = 2;",
+      [contract]: `${source} export { value };`,
+    });
+    const { baseline } = project.discover({ root: app.root });
+    app.write(contract, `${source} export { local as label, value };`);
+    const current = project.discover({ root: app.root });
+    const change = compareBaseline({ current, baseline });
+    assert.equal(change.status, "regression");
+    assert.equal(change.known, 1);
+    assert.deepEqual(
+      change.added.map(({ binding }) => binding),
+      ["label"],
+    );
+    assert.equal(change.retired.length, 0);
+    assert.equal(
+      compareBaseline({ current, baseline: parseBaseline(formatBaseline(current.baseline)) })
+        .status,
+      "clean",
+    );
+  });
+
   await it("should retire a forbidden member without accepting its return or another alias of the same member", () => {
     const policy = defineProject({
       rules: [

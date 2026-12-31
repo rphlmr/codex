@@ -1,7 +1,41 @@
+import type { Checker } from "typescript/sync";
 import * as ts from "typescript/ast";
 
 import type { Phase } from "../model/contract.ts";
 import type { ExportsInput, Origin } from "./adapter.ts";
+
+/** Resolve a direct named import, distinguishing global names from local lookalikes. */
+export function getCalleeOrigin(callee: ts.Identifier, checker: Checker) {
+  const symbol = checker.getSymbolAtLocation(callee);
+  const local = symbol?.declarations.find((item) => !/\.d\.[cm]?ts$/.test(item.path));
+
+  if (!local) {
+    return { name: callee.text, module: null };
+  }
+
+  const binding = ts.isImportSpecifier.Handle(local) ? local.resolve() : undefined;
+
+  if (!binding || binding.isTypeOnly) {
+    return null;
+  }
+
+  const clause = binding.parent.parent;
+  const statement = clause.parent;
+
+  if (
+    !ts.isImportClause(clause) ||
+    clause.phaseModifier === ts.SyntaxKind.TypeKeyword ||
+    !ts.isImportDeclaration(statement) ||
+    !ts.isStringLiteralLikeNode(statement.moduleSpecifier)
+  ) {
+    return null;
+  }
+
+  return {
+    name: (binding.propertyName ?? binding.name).text,
+    module: statement.moduleSpecifier.text,
+  };
+}
 
 /** Enumerate the identifiers introduced by a declaration, including nested destructuring. */
 export function* getNames(binding: ts.BindingName): Generator<string> {

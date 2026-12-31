@@ -3,7 +3,7 @@ import { hash } from "node:crypto";
 import type {
   CyclicImport,
   Evidence,
-  Forward,
+  ExportBinding,
   Issue,
   Report,
   Selection,
@@ -41,7 +41,7 @@ function getFinding({
   evidence,
 }: {
   issue: Exclude<Issue, { code: "file_cycle" | "owner_cycle" }>;
-  binding?: Forward;
+  binding?: ExportBinding;
   selection?: Selection;
   evidence: Evidence;
 }): Entry {
@@ -51,7 +51,7 @@ function getFinding({
     ? hash("sha256", JSON.stringify([binding.exported, binding.member.name, binding.member.phase]))
     : evidence.subjects.get(getSubjectKey(issue, code));
   const output = dependency && evidence.outputs.get(dependency);
-  const target = output ?? issue.target ?? binding?.dependency.target;
+  const target = output ?? issue.target ?? binding?.dependency?.target;
   const boundary = "boundary" in issue ? issue.boundary : undefined;
   const remedy =
     issue.code === "private_import"
@@ -108,11 +108,12 @@ export function collectObservations(report: Report, evidence: Evidence): Observa
         });
       }
     } else if (matches && matches.length) {
-      for (const selection of matches) {
+      for (const { selection, issue: restriction } of matches) {
         observations.push({
           ...site,
+          issue: restriction,
           binding: selection.name ?? "*",
-          entry: getFinding({ issue, evidence, selection }),
+          entry: getFinding({ issue: restriction, evidence, selection }),
         });
       }
     } else {

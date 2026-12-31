@@ -37,10 +37,15 @@ export interface Forward {
   readonly member: Selection;
 }
 
+/** Local names count in a public list without adding edges to the dependency graph. */
+export type ExportBinding =
+  | Forward
+  | { readonly exported: string; readonly member: Selection; readonly dependency?: never };
+
 /** A list is eligible only when every item directly names an imported binding. */
 export type PublicAlias = Location &
   (
-    | { readonly kind: "value" | "type" | "list"; readonly bindings?: readonly Forward[] }
+    | { readonly kind: "value" | "type" | "list"; readonly bindings?: readonly ExportBinding[] }
     | { readonly kind: "named"; readonly bindings: readonly Forward[] }
   );
 
@@ -244,9 +249,15 @@ export interface Evidence {
   readonly discovery?: { uncheckedLint: number; firstUnchecked: Location | null };
   readonly cycles: CyclicImport[];
   readonly imports: Map<Issue, Dependency>;
-  readonly aliases: Map<Issue, readonly Forward[]>;
+  readonly aliases: Map<Issue, readonly ExportBinding[]>;
   readonly outputs: Map<Dependency, string>;
-  readonly restricted: Map<Dependency, readonly Selection[]>;
+  readonly restricted: Map<
+    Dependency,
+    readonly {
+      readonly selection: Selection;
+      readonly issue: Exclude<Issue, { code: "file_cycle" | "owner_cycle" }>;
+    }[]
+  >;
   readonly subjects: Map<string, string>;
 }
 

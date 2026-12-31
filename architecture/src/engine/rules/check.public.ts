@@ -112,32 +112,59 @@ export function checkRestriction({
   readonly rules: readonly ImportRule[];
   readonly boundary: BoundaryIssue | null;
 }): Issue | null {
-  const match = rules.find((rule) => matchesImport({ rule, context, phase: rule.phase }));
-
-  if (!match) {
-    return boundary;
+  const { dependency } = context;
+  const { file, line, column, target, specifier } = dependency;
+  function diagnostic(rule: ImportRule) {
+    const message = typeof rule.message === "string" ? rule.message : rule.message(context);
+    return {
+      file,
+      line,
+      column,
+      code: "restricted_import" as const,
+      ...(rule.ruleId ? { ruleId: rule.ruleId } : {}),
+      message: `${message} Found ${specifier}`,
+      ...(target ? { target } : {}),
+      ...(boundary ? { boundary } : {}),
+    };
   }
 
-  const { file, line, column, target, specifier } = context.dependency;
-  if (evidence && match.members) {
-    const selections = context.dependency.selections.filter((selection) =>
-      matchesMember(selection, match),
+  // Strict output explains the edge once. The baseline tracks precedence per binding.
+  type Diagnostic = ReturnType<typeof diagnostic>;
+  let first: Diagnostic | undefined;
+  const bindings = new Map<Selection, Diagnostic>();
+  for (const rule of rules) {
+    if (!matchesImport({ rule, context, phase: rule.phase })) {
+      continue;
+    }
+    if (!evidence || !rule.members) {
+      if (first) {
+        break;
+      }
+      return diagnostic(rule);
+    }
+    const selected = dependency.selections.filter(
+      (selection) => !bindings.has(selection) && matchesMember(selection, rule),
     );
-    evidence.restricted.set(context.dependency, selections);
+    if (!selected.length) {
+      continue;
+    }
+    const issue = diagnostic(rule);
+    first ??= issue;
+    evidence.imports.set(issue, dependency);
+    for (const selection of selected) {
+      bindings.set(selection, issue);
+    }
+    if (bindings.size === dependency.selections.length) {
+      break;
+    }
   }
-
-  const message = typeof match.message === "string" ? match.message : match.message(context);
-
-  return {
-    file,
-    line,
-    column,
-    code: "restricted_import",
-    ...(match.ruleId ? { ruleId: match.ruleId } : {}),
-    message: `${message} Found ${specifier}`,
-    ...(target ? { target } : {}),
-    ...(boundary ? { boundary } : {}),
-  };
+  if (first && evidence) {
+    evidence.restricted.set(
+      dependency,
+      Array.from(bindings, ([selection, issue]) => ({ selection, issue })),
+    );
+  }
+  return first ?? boundary;
 }
 
 /** A registration is required once per declaring file. Type imports cannot load a runtime declaration. */
