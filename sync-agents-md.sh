@@ -28,9 +28,7 @@ copy_if_changed() {
 
 mkdir -p "$CODEX_DIR"
 
-copy_if_changed "$SOURCE" "$TARGET"
-
-for directory in output-styles; do
+for directory in output-styles guides; do
   source_dir="$REPO_DIR/$directory"
   target_dir="$CODEX_DIR/$directory"
 
@@ -46,6 +44,8 @@ for directory in output-styles; do
     copy_if_changed "$source" "$target_dir/$(basename "$source")"
   done
 done
+
+copy_if_changed "$SOURCE" "$TARGET"
 
 # Remove unchanged copies of the rules now maintained by coding-preferences.
 for name in architecture code-style file-naming react react-router typescript; do

@@ -1,0 +1,38 @@
+name: Architecture guides
+
+on:
+  pull_request:
+    paths:
+      - "AGENTS.md"
+      - "guides/**"
+      - "scripts/test_bretelles.mjs"
+      - "scripts/test_sync_agents.py"
+      - "sync-agents-md.sh"
+      - ".github/workflows/bretelles.yml"
+  push:
+    branches: [main]
+    paths:
+      - "AGENTS.md"
+      - "guides/**"
+      - "scripts/test_bretelles.mjs"
+      - "scripts/test_sync_agents.py"
+      - "sync-agents-md.sh"
+      - ".github/workflows/bretelles.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  check-guides:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: 24.24.0
+          package-manager-cache: false
+      - run: python3 -m unittest scripts.test_sync_agents
+      - run: node --test scripts/test_bretelles.mjs

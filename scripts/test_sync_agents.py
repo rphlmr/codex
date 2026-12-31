@@ -2,6 +2,7 @@
 
 import os
 from pathlib import Path
+import re
 import subprocess
 import tempfile
 import unittest
@@ -65,6 +66,33 @@ class InstructionSyncTests(unittest.TestCase):
                 (target / "output-styles/scannable.md").read_bytes(),
                 (ROOT / "output-styles/scannable.md").read_bytes(),
             )
+
+    def test_headless_setup_is_available_from_the_installed_instructions(self):
+        with tempfile.TemporaryDirectory(prefix="codex-headless-") as temporary:
+            target = Path(temporary)
+            self.sync(target)
+            instructions = (target / "AGENTS.md").read_text()
+            self.assertIn("bretelles init --headless", instructions)
+            self.assertIn("bretelles check", instructions)
+            guide = (target / "guides/greenfield.md").read_text()
+            self.assertRegex(guide, r"npm install --save-dev --save-exact bretelles@\d+\.\d+\.\d+")
+            self.assertIn("npx --no-install bretelles init --headless", guide)
+            self.assertIn("--react", guide)
+            self.assertIn("private_import", guide)
+            self.assertIn("bretelles presets extend", (target / "guides/architecture.md").read_text())
+            self.assertIn("testDeclarations", (target / "guides/xstate-v5.md").read_text())
+            for source in (ROOT / "guides").glob("*.md"):
+                page = target / "guides" / source.name
+                self.assertEqual(source.read_bytes(), page.read_bytes())
+                for link in re.findall(r"\]\(([^)]+)\)", page.read_text()):
+                    if link.startswith(("https://", "http://", "#")):
+                        continue
+                    destination = (page.parent / link.split("#")[0]).resolve()
+                    self.assertTrue(destination.is_relative_to(target.resolve()), link)
+                    self.assertTrue(destination.is_file(), f"{page.name} -> {link}")
+            self.assertFalse((target / "references").exists())
+            self.assertFalse((target / "architecture").exists())
+            self.assertNotIn("Updated:", self.sync(target))
 
 
 if __name__ == "__main__":

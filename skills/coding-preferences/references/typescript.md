@@ -50,8 +50,8 @@ paths:
 
 - Declare exported and top-level functions with `function`. Use arrow
   functions for inline callbacks and short object members.
-- For APIs you own, destructure an options object when a function needs more
-  than two parameters or any optional one.
+- For APIs you own, destructure named inputs and follow the project's
+  signature policy. Use the `headlessFeatures()` preset when configured.
 - Preserve signatures imposed by frameworks and external APIs. Prefer their
   exported types or let TypeScript infer callback parameters. Derive types from
   the API when possible, for example with `ReturnType<typeof factory>`,
